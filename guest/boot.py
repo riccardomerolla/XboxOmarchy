@@ -3,7 +3,7 @@
 
   boot.py --disk omarchy.img --kernel boot.kernel --initrd boot.initrd --cmdline text/boot.cmdline --until "login prompt"
 
-Uses KVM where there is one, otherwise the same software emulation as the Xbox (--tcg asks for it)."""
+Uses software emulation, as the Xbox does. --kvm is faster, but Linux hangs at its start with it on GitHub's machines."""
 import argparse, json, os, pathlib, re, socket, subprocess, sys, tempfile, time
 
 p = argparse.ArgumentParser()
@@ -22,11 +22,11 @@ p.add_argument("--keys", action="append", default=[], metavar="KEYS:SECONDS",
 p.add_argument("--serial", default="serial.txt")
 p.add_argument("--memory", type=int, default=2816)
 p.add_argument("--write", action="store_true", help="keep what the machine writes to the disk")
-p.add_argument("--tcg", action="store_true")
+p.add_argument("--kvm", action="store_true")
 a = p.parse_args()
 
 words = [w for w in pathlib.Path(a.cmdline).read_text().split() if w not in a.without] + a.append.split()
-kvm = not a.tcg and os.access("/dev/kvm", os.R_OK | os.W_OK)
+kvm = a.kvm
 tmp = tempfile.mkdtemp()
 qmp_path = tmp + "/qmp"
 serial = pathlib.Path(a.serial)

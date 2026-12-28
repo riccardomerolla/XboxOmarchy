@@ -41,10 +41,10 @@ are better off with SSE.
 
 On Linux, as root, with 15 GB free: `sudo guest/build.sh <work folder>`. The result is in `<work folder>/out`.
 
-`boot.py` starts it in QEMU with the devices of the app. `--tcg` uses software emulation, as on the Xbox:
+`boot.py` starts it in QEMU with the devices of the app, in software emulation as on the Xbox:
 
     cd <work folder>/out
-    python3 <repository>/guest/boot.py --tcg --disk vmdisk.img --kernel boot.kernel --initrd boot.initrd \
+    python3 <repository>/guest/boot.py --disk vmdisk.img --kernel boot.kernel --initrd boot.initrd \
         --cmdline desktop/boot.cmdline --until "desktop after" --settle 30 --screenshot desktop.png
 
 `--until off --write` keeps the changes. Without `--write` the disk stays as it was.

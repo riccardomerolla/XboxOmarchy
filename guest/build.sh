@@ -45,7 +45,7 @@ umount "$root"
 
 echo "== First start: Omarchy creates the account and sets itself up (here, because it would take very long on the Xbox)"
 python3 "$here/boot.py" --disk "$img" --kernel out/boot.kernel --initrd out/boot.initrd --cmdline out/text/boot.cmdline \
-    --append "tryomarchy.instant=1 omarchy.xbox=prepare" --until off --write --timeout "${PREPARE_TIMEOUT:-5400}" --serial prepare.txt
+    --append "tryomarchy.instant=1 omarchy.xbox=prepare" --until off --write --timeout "${PREPARE_TIMEOUT:-1800}" --serial prepare.txt
 grep -q "omarchy-xbox: prepared" prepare.txt
 
 echo "== Removing what must be different on every console, and shrinking the disk to $DISK_MB MB"
