@@ -242,27 +242,7 @@ namespace XboxVmHost
             this.Loaded += (s, e) =>
             {
                 FocusFirstButton(); StartMarquee(); OpenOmarchy();
-                // The window itself reports the pointer wherever it is, even over empty parts of the page.
-                try
-                {
-                    Window.Current.CoreWindow.PointerMoved += (cw, a) =>
-                    {
-                        try
-                        {
-                            if (_vmActive) return;
-                            var inv = PenguinGrid.TransformToVisual(Window.Current.Content).Inverse;
-                            if (inv != null) PenguinLook(inv.TransformPoint(a.CurrentPoint.Position));
-                        }
-                        catch { }
-                    };
-                }
-                catch { }
             };
-            // handledEventsToo = true, so buttons and the log box (which mark pointer moves as handled) do not stop the eyes following.
-            this.AddHandler(UIElement.PointerMovedEvent, new Windows.UI.Xaml.Input.PointerEventHandler((s, e) =>
-            {
-                try { if (!_vmActive) PenguinLook(e.GetCurrentPoint(PenguinGrid).Position); } catch { }
-            }), true);
         }
 
         // Puts the highlight on the first usable button so the controller / arrow keys work straight away.
@@ -314,27 +294,6 @@ namespace XboxVmHost
                 });
             }
             catch { }
-        }
-
-        // The penguin's pupils look toward the pointer (positions are in the penguin picture's own pixels).
-        private void PenguinLook(Windows.Foundation.Point p)
-        {
-            try
-            {
-                MovePupil(PupilLT, 220, 125, p);
-                MovePupil(PupilRT, 295, 123, p);
-            }
-            catch { }
-        }
-
-        private static void MovePupil(CompositeTransform t, double cx, double cy, Windows.Foundation.Point p)
-        {
-            double dx = p.X - cx, dy = p.Y - cy;
-            double d = Math.Sqrt(dx * dx + dy * dy);
-            if (d < 1) { t.TranslateX = 0; t.TranslateY = 0; return; }
-            double f = Math.Min(1.0, d / 150.0);
-            t.TranslateX = dx / d * 3.5 * f;
-            t.TranslateY = dy / d * 5.5 * f;
         }
 
         // Status lines that are too long for their box slide slowly sideways so the whole text can be read.

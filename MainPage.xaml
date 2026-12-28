@@ -29,7 +29,7 @@
     </Page.Resources>
 
     <Grid>
-        <!-- Main menu. Everything sits in the left half so the penguin stays visible. -->
+        <!-- Main menu. Everything sits in the left half so the messages stay visible. -->
         <Grid x:Name="MainGrid" Margin="48,14,48,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="440"/>
@@ -92,25 +92,13 @@
             </StackPanel>
 
 
-            <!-- Penguin under the buttons. Its pupils are separate shapes that follow the pointer. -->
-            <Viewbox Grid.Row="3" Grid.Column="0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center"
-                     Margin="10,8,0,8" IsHitTestVisible="True">
-                <Grid x:Name="PenguinGrid" Width="542" Height="634">
-                    <Image Source="Assets/PenguinEyes.png" Width="542" Height="634" Stretch="Fill"/>
-                    <Canvas Width="542" Height="634">
-                        <Ellipse x:Name="PupilL" Width="22" Height="30" Fill="#3A3A3E" Canvas.Left="209" Canvas.Top="110" RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform><CompositeTransform x:Name="PupilLT"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <Ellipse x:Name="PupilR" Width="22" Height="30" Fill="#3A3A3E" Canvas.Left="284" Canvas.Top="108" RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform><CompositeTransform x:Name="PupilRT"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                    </Canvas>
-                </Grid>
-            </Viewbox>
+            <!-- The app's mark under the buttons (Assets/make.sh) -->
+            <Image Grid.Row="3" Grid.Column="0" Source="Assets/Mark.png" MaxWidth="300" MaxHeight="300" HorizontalAlignment="Left" VerticalAlignment="Center"
+                   Margin="10,8,0,8" Opacity="0.9"/>
 
-            <!-- Messages box, top right above the penguin. It also shows what happened if the app crashed last time.
+            <!-- Messages box, top right. It also shows what happened if the app crashed last time.
                  Can take controller focus so long output can be scrolled. -->
-            <!-- Right side: messages on top, penguin underneath in its own row so they can never overlap. -->
+            <!-- Right side: messages on top. -->
             <Grid Grid.Row="0" Grid.RowSpan="4" Grid.Column="1" Margin="14,0,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>

@@ -6,7 +6,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap mp rescap">
 
-  <Identity Name="XboxOmarchy.VmHost" Publisher="CN=XboxOmarchy Test" Version="0.2.1.0" />
+  <Identity Name="XboxOmarchy.VmHost" Publisher="CN=XboxOmarchy Test" Version="0.2.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="c1f0a6de-52b7-4b0e-8f43-6a1d9be27c55" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -31,9 +31,9 @@
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
         Description="Install and run other operating systems"
-        BackgroundColor="#107C10">
+        BackgroundColor="#1A1B26">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png"/>
-        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#107C10" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1A1B26" />
       </uap:VisualElements>
     </Application>
   </Applications>
