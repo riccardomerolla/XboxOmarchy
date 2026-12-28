@@ -39,6 +39,9 @@ are better off with SSE.
 
 ## Build it yourself
 
+On a Mac with Apple's [container](https://github.com/apple/container) tool: `guest/build-on-mac.sh <result folder>`. It builds, tests and
+makes the pieces for the app. The source image (2 GB) is downloaded once and kept.
+
 On Linux, as root, with 15 GB free: `sudo guest/build.sh <work folder>`. The result is in `<work folder>/out`.
 
 `boot.py` starts it in QEMU with the devices of the app, in software emulation as on the Xbox:
@@ -49,9 +52,14 @@ On Linux, as root, with 15 GB free: `sudo guest/build.sh <work folder>`. The res
 
 `--until off --write` keeps the changes. Without `--write` the disk stays as it was.
 
+## Publish it for the app
+
+**Actions > Build Omarchy image > Run workflow** with a name such as `omarchy-1`. When the tests pass, `pieces.py` cuts the disk into pieces
+and they go into a release with that name. Then put the release's address and the SHA-256 of `omarchy.list` (in the run's summary) into
+`Omarchy.cs`, and build the app.
+
 ## Not done yet
 
 - **The Xbox GPU** ("GPU" screen sizes) is untested with this image. `tryomarchy.render=cpu` in the command line then has to become `tryomarchy.render=gpu`.
 - **A light desktop** (Sway with the pixman renderer), in case Hyprland is too slow.
-- **Downloading and unpacking the image in the app**, so that nothing has to be uploaded by hand.
 - The kernel is held back in pacman, because the one that starts is in `LocalState` and not on the disk.

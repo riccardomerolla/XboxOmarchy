@@ -2,6 +2,10 @@ name: Build Omarchy image
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish as a release under this name, for example omarchy-1 (empty: only build and test)"
+        default: ""
   push:
     branches: [main]
     paths: ["guest/**", "!guest/README.md", ".github/workflows/guest.yml"]
@@ -58,3 +62,33 @@ jobs:
           name: omarchy-xbox
           path: ${{ runner.temp }}/image/out
           retention-days: 30
+
+  # The pieces that the app downloads (guest/pieces.py). Only when asked for, and never over an existing release.
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish != ''
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      NAME: ${{ inputs.publish }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: omarchy-xbox
+          path: ${{ runner.temp }}/out
+      - name: Cut the disk into pieces and check them
+        run: |
+          [[ "$NAME" =~ ^omarchy-[0-9A-Za-z.]+$ ]] || { echo "The name must look like omarchy-1"; exit 1; }
+          python3 guest/pieces.py make "$RUNNER_TEMP/out" "$RUNNER_TEMP/pieces" "$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 guest/pieces.py check "$RUNNER_TEMP/out" "$RUNNER_TEMP/pieces"
+      - name: Publish
+        run: |
+          gh release create "$NAME" --draft --target "$GITHUB_SHA" --title "Omarchy image for the Xbox app ($NAME)" --notes-file guest/RELEASE.md
+          printf '%s\0' "$RUNNER_TEMP"/pieces/* | xargs -0 -n 20 -P 4 gh release upload "$NAME"
+          [ "$(gh release view "$NAME" --json assets -q '.assets | length')" = "$(ls "$RUNNER_TEMP/pieces" | wc -l)" ]
+          gh release edit "$NAME" --draft=false --latest=false

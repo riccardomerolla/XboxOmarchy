@@ -10,7 +10,22 @@ What this fork changes so far, for the **Xbox One S**:
 - A read-only diagnostics page at `http://<Xbox address>:9190/` with the app's state and logs. It has no password, so use it on a home
   network only. An empty file named `diagnostics.off` in LocalState turns it off.
 - Its own package name, so it installs next to the original.
-- A machine can start a Linux kernel directly, without a boot loader on its disk (next section).
+- A machine can start a Linux kernel directly, without a boot loader on its disk (see "Direct kernel start").
+- It can open straight into Omarchy (next section). **Not switched on yet:** there is no published image so far.
+
+## Straight into Omarchy
+
+Once an image is published, opening the app is all there is to do. The first time it downloads Omarchy (about 2 GB) to the Dev storage,
+checks it and starts it. If the app is closed or the connection drops, the download goes on where it stopped. After that the app opens
+Omarchy, and closes when Omarchy is switched off. Other machines are not touched.
+
+- **The menu:** hold **View** on the controller or **Esc** while the app opens. `menukey.cfg` in `LocalState` can name other ones, for
+  example `Y F2`. (View, Menu, X, Y, LeftShoulder, RightShoulder, LeftThumbstick, RightThumbstick; Esc, Tab, Space, F1 to F12.)
+- **Always the menu:** put an empty file `menu.on` into `LocalState`.
+- If Omarchy ends before its desktop was there, the app opens the menu once and says why.
+- The account is `omarchy` with the password `omarchy`. It is public: change it with `passwd` if others can reach the machine.
+- For tests, `omarchy-source.cfg` in `LocalState` names another place to download from: the address of the folder with the pieces, and the
+  SHA-256 of its `omarchy.list`. `guest/pieces.py` makes the pieces.
 
 ## Direct kernel start
 
