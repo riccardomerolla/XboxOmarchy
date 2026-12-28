@@ -1,0 +1,16 @@
+# Packages taken out of the image, to make the upload smaller. "pacman -S <name>" brings each one back.
+# Chrome: far too heavy for an emulated processor, and its licence does not let us pass it on.
+google-chrome
+# Kernel headers, DKMS and the virtual camera that needs them: the camera bridge talks to Windows only
+v4l2loopback-dkms
+dkms
+linux-headers
+# Compilers and tools that nothing on the desktop needs (gcc stays, for packages from the AUR)
+clang
+compiler-rt
+llvm
+cmake
+# Chinese, Japanese and Korean fonts (300 MB)
+noto-fonts-cjk
+# AI coding agent, can be installed again
+pi-coding-agent

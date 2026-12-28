@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/bin/Hyprland
+
+[Action]
+Description = Giving Hyprland more time to read its settings (emulated processor)...
+When = PostTransaction
+Exec = /usr/local/lib/omarchy-xbox/hyprland-patience

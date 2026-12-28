@@ -1,0 +1,15 @@
+# Services that talk to the Windows program of Try Omarchy, or wait for something the Xbox does not have.
+# "system" or "user", then the unit.
+system try-omarchy-agent.service
+system try-omarchy-ready.service
+system try-omarchy-reboot-notify.service
+system try-omarchy-timezone.service
+system try-omarchy-pinch-ready.service
+system mnt-host.mount
+system NetworkManager-wait-online.service
+user clipboard-bridge.service
+user omarchy-windows-audio-bridge.service
+user omarchy-windows-camera-bridge.service
+user try-omarchy-share-link.service
+user try-omarchy-factory-update-notice.service
+user try-omarchy-welcome.service

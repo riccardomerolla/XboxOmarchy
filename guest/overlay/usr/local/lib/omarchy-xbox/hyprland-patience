@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Gives Hyprland 5 minutes to read its settings, in place of 1.5 seconds.
+
+Hyprland stops reading them after LUA_TIMEOUT_CONFIG_RELOAD_MS (src/config/lua/LuaCaller.hpp). On an emulated processor
+Omarchy's settings take longer, and then the key bindings that come after that point are missing. The limit cannot be set,
+so this changes the number in the program: "mov r9d, 1500", the timeoutMs argument of the one call for a "config reload".
+Runs in guest/build.sh, and from a pacman hook after each update of Hyprland. Changes nothing unless there is exactly one.
+"""
+import os, sys
+path = sys.argv[1] if len(sys.argv) > 1 else "/usr/bin/Hyprland"
+OLD, NEW = b"\x41\xb9" + (1500).to_bytes(4, "little"), b"\x41\xb9" + (300000).to_bytes(4, "little")
+path = os.path.realpath(path)
+data = open(path, "rb").read()
+if data.count(OLD) == 0 and data.count(NEW) == 1:
+    print("hyprland-patience: already done"); sys.exit(0)
+if data.count(OLD) != 1:
+    print(f"hyprland-patience: the time limit was found {data.count(OLD)} times, not once. Hyprland is unchanged.", file=sys.stderr); sys.exit(1)
+tmp = path + ".patience"
+with open(tmp, "wb") as f: f.write(data.replace(OLD, NEW))
+st = os.stat(path); os.chown(tmp, st.st_uid, st.st_gid); os.chmod(tmp, st.st_mode & 0o7777)
+os.replace(tmp, path)
+print("hyprland-patience: 5 minutes for the settings")

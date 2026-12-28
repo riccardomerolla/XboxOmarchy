@@ -1,0 +1,10 @@
+[Unit]
+Description=Report how far Omarchy has started, on the serial port
+
+[Service]
+Type=exec
+ExecStart=/usr/local/lib/omarchy-xbox/report
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

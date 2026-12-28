@@ -1,0 +1,58 @@
+#!/bin/bash
+# Says on the serial port how far Omarchy has started: the Xbox app shows it at http://<Xbox address>:9190/serial.
+# With "omarchy.xbox=prepare" on the kernel command line (guest/build.sh) it switches the machine off after the first start.
+set -u
+cmdline=" $(</proc/cmdline) "
+up() { cut -d. -f1 /proc/uptime; }
+# <2>: important enough for a console with loglevel=4
+say() { printf '<2>omarchy-xbox: %s\n' "$*" >/dev/kmsg; }
+
+say "started after $(up) s, $(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo) MB, $(nproc) CPUs"
+
+if [[ $cmdline == *" omarchy.xbox=prepare "* ]]; then
+  systemctl is-system-running --wait >/dev/null
+  if [[ ! -e /var/lib/omarchy/provisioning/pending ]] && getent passwd omarchy >/dev/null; then
+    say "prepared after $(up) s"
+  else
+    say "FAILED: the account was not created"
+    tail -n 15 /var/log/omarchy-provision-owner.log | while IFS= read -r l; do say "  $l"; done
+  fi
+  sync
+  systemctl poweroff
+  exit 0
+fi
+
+if [[ $(systemctl show -P ActiveState graphical.target) == inactive && $cmdline == *" systemd.unit=multi-user.target "* ]]; then
+  until [[ $(systemctl is-active getty@tty1.service) == active ]]; do sleep 2; done
+  say "login prompt after $(up) s"
+  exit 0
+fi
+
+# The desktop is there when Omarchy's shell has put its bar and its background on the screen.
+hypr() {
+  local sock
+  for sock in /run/user/*/hypr/*/.socket.sock; do
+    [[ -S $sock ]] || return 1
+    local uid=${sock#/run/user/}; uid=${uid%%/*}
+    local sig=${sock%/.socket.sock}; sig=${sig##*/}
+    runuser -u "$(id -nu "$uid")" -- env XDG_RUNTIME_DIR="/run/user/$uid" HYPRLAND_INSTANCE_SIGNATURE="$sig" timeout 60 hyprctl "$@" && return 0
+  done
+  return 1
+}
+hyprlog() { cat /run/user/*/hypr/*/hyprland.log 2>/dev/null; }
+compositor=""
+while (( $(up) < 3600 )); do
+  if [[ -z $compositor ]] && hypr version >/dev/null 2>&1; then
+    compositor=1
+    say "Hyprland runs after $(up) s"
+    hyprlog | grep -aE 'GL ver|Renderer:|Vendor:|Using:' | tail -n 4 | cut -c1-160 | while IFS= read -r l; do say "  $l"; done
+  fi
+  layers=$(hypr layers 2>/dev/null)
+  if [[ $layers == *omarchy-bar* && $layers == *omarchy-background* ]]; then
+    say "desktop after $(up) s, $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"
+    exit 0
+  fi
+  sleep 5
+done
+say "FAILED: no desktop after an hour. The last messages:"
+{ journalctl -b -p warning --no-pager -o cat | tail -n 15; hyprlog | tail -n 15; } | cut -c1-200 | while IFS= read -r l; do say "  $l"; done

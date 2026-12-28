@@ -1,0 +1,63 @@
+name: Build Omarchy image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["guest/**", "!guest/README.md", ".github/workflows/guest.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guest-image
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU, with KVM for the first start
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 zstd e2fsprogs
+          df -h . | tail -1; ls -l /dev/kvm || true
+
+      - name: Build the image
+        run: sudo guest/build.sh "$RUNNER_TEMP/image"
+
+      # The rest runs in software emulation, as on the Xbox
+      - name: Start it in text mode
+        working-directory: ${{ runner.temp }}/image/out
+        run: |
+          sudo rm -rf ../dl; sudo chown -R "$USER" ..
+          mkdir -p ../test
+          python3 "$GITHUB_WORKSPACE/guest/boot.py" --tcg --disk vmdisk.img --kernel boot.kernel --initrd boot.initrd --cmdline text/boot.cmdline \
+            --until "login prompt after" --settle 5 --screenshot ../test/text.png --serial ../test/text.txt
+
+      - name: Start it with the desktop, and open a terminal with Super+Enter
+        working-directory: ${{ runner.temp }}/image/out
+        run: |
+          python3 "$GITHUB_WORKSPACE/guest/boot.py" --tcg --disk vmdisk.img --kernel boot.kernel --initrd boot.initrd --cmdline desktop/boot.cmdline \
+            --until "desktop after" --settle 30 --keys meta_l+ret:60 --screenshot ../test/desktop.png --serial ../test/desktop.txt
+
+      - name: Keep the pictures and the messages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-pictures
+          path: ${{ runner.temp }}/image/test
+          if-no-files-found: ignore
+
+      - name: Keep the image
+        uses: actions/upload-artifact@v4
+        with:
+          name: omarchy-xbox
+          path: ${{ runner.temp }}/image/out
+          retention-days: 30

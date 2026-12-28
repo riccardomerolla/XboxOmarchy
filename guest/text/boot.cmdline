@@ -1,0 +1,1 @@
+root=/dev/vda rootfstype=ext4 rw rootwait console=tty0 console=ttyS0 loglevel=4 mitigations=off nowatchdog noxsave rcupdate.rcu_cpu_stall_suppress=1 omarchy.qemu=1 tryomarchy.render=cpu systemd.unit=multi-user.target
