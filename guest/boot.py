@@ -21,6 +21,7 @@ p.add_argument("--keys", action="append", default=[], metavar="KEYS:SECONDS",
                help="before the picture: press these keys (QEMU's names, meta_l+ret), then wait")
 p.add_argument("--serial", default="serial.txt")
 p.add_argument("--memory", type=int, default=2816)
+p.add_argument("--cpus", type=int, default=3)
 p.add_argument("--write", action="store_true", help="keep what the machine writes to the disk")
 p.add_argument("--kvm", action="store_true")
 a = p.parse_args()
@@ -34,7 +35,7 @@ serial.write_bytes(b"")
 args = ["qemu-system-x86_64", "-M", "pc,usb=off",
         "-accel", "kvm" if kvm else "tcg,thread=multi,tb-size=768",
         "-cpu", "max" if kvm else "max,-erms,-fsrm,-la57,-pku",
-        "-smp", "3", "-m", str(a.memory), "-nodefaults", "-monitor", "none", "-display", "none",
+        "-smp", str(a.cpus), "-m", str(a.memory), "-nodefaults", "-monitor", "none", "-display", "none",
         "-serial", "file:" + str(serial),
         "-device", "virtio-vga,edid=on,xres=1280,yres=720",
         "-drive", f"file={a.disk},format=raw,if=none,id=hd0,cache=unsafe,discard=unmap,snapshot={'off' if a.write else 'on'}",
@@ -67,9 +68,14 @@ def progress():
     for l in lines[shown:]: print(f"{time.time()-t0:7.0f} s  {l.strip()}", flush=True)
     shown = len(lines)
 
-ok = False
+print(subprocess.run([args[0], "--version"], capture_output=True, text=True).stdout.splitlines()[0], flush=True)
+ok, said = False, 0
 while time.time() - t0 < a.timeout:
     time.sleep(1)
+    # Nothing from the reporter yet: show every two minutes where Linux is
+    if not shown and time.time() - t0 > said + 120:
+        said = time.time() - t0
+        print(f"{said:7.0f} s  no message yet; the end of the serial port ({serial.stat().st_size} bytes):\n{text()[-1500:]}", flush=True)
     off = vm.poll() is not None
     progress()
     if a.until == "off":
