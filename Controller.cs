@@ -66,7 +66,7 @@ namespace XboxVmHost
             stack.Children.Add(new TextBlock
             {
                 Text = "D-pad: choose   A: press   X: Backspace   Menu: Enter   B or Y: close   (Ctrl, Shift, Alt stay held until the next key)",
-                FontSize = 15, Foreground = new SolidColorBrush(Color.FromArgb(255, 200, 200, 200)),
+                FontSize = 15, Foreground = new SolidColorBrush(Color.FromArgb(255, 169, 177, 214)),
                 HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6)
             });
             _oskCells = new Border[OskSpec.Length][];
@@ -103,7 +103,7 @@ namespace XboxVmHost
             }
             _oskPanel = new Grid
             {
-                Background = new SolidColorBrush(Color.FromArgb(235, 16, 16, 16)),
+                Background = new SolidColorBrush(Color.FromArgb(235, 19, 20, 28)),
                 VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Stretch,
                 Visibility = Visibility.Collapsed, IsHitTestVisible = false
             };
@@ -120,7 +120,7 @@ namespace XboxVmHost
                 {
                     bool sel = r == _oskR && c == _oskC;
                     bool held = _oskHeld.Contains(_oskCodes[r][c]);
-                    _oskCells[r][c].Background = new SolidColorBrush(sel ? Color.FromArgb(255, 16, 124, 16) : held ? Color.FromArgb(255, 0, 99, 177) : Color.FromArgb(255, 43, 43, 43));
+                    _oskCells[r][c].Background = new SolidColorBrush(sel ? Color.FromArgb(255, 61, 89, 161) : held ? Color.FromArgb(255, 140, 106, 200) : Color.FromArgb(255, 36, 40, 59));
                     _oskText[r][c].Text = shift ? _oskShift[r][c] : _oskLabels[r][c];
                 }
         }

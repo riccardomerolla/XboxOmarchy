@@ -18,6 +18,8 @@ Other software used by this project keeps its own license:
     Copyright The ANGLE Project Authors
   - FFmpeg (decoders) ..... GNU LGPL v2.1 or later
   - dav1d .................. BSD 2-Clause
+  - Omarchy's logo, icon, colours and background (Assets) ... MIT,
+    Copyright (c) David Heinemeier Hansson, see Assets/omarchy/LICENSE
   - glib, pixman and the other libraries built together with QEMU keep their
     own licenses. Their source comes from the upstream projects named in
     .github/workflows/build.yml.

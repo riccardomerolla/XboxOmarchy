@@ -106,7 +106,8 @@ The original thanks these people from the Xbox homebrew scene:
 - **muriloprimata**, for the on-screen keyboard and controller button ideas.
 - **gwashark**, for the ideas for moving the mouse with the controller.
 
-[Omarchy](https://omarchy.org) and [Try Omarchy](https://github.com/omacom/try-omarchy-windows), which the image is made from, are the work of the Omarchy team.
+[Omarchy](https://omarchy.org) and [Try Omarchy](https://github.com/omacom/try-omarchy-windows), which the image is made from, are the work of the Omarchy team. The app's
+icon, logo, colours and background are Omarchy's too ([MIT](Assets/omarchy/LICENSE)). The name and the logo belong to that project.
 
 ## License
 

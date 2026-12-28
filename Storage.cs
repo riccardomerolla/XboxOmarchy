@@ -180,7 +180,7 @@ namespace XboxVmHost
             public Color Col;
         }
 
-        private static readonly Color[] MachineColors = { Rgb(0x4A9BE8), Rgb(0x4FBF8B), Rgb(0xE8719A), Rgb(0x3FC1C9), Rgb(0xD98BE0), Rgb(0x9CCC52), Rgb(0xE8D24A) };
+        private static readonly Color[] MachineColors = { Rgb(0x7AA2F7), Rgb(0x9ECE6A), Rgb(0xF7768E), Rgb(0x0DB9D7), Rgb(0xBB9AF7), Rgb(0xEB927B), Rgb(0xE0AF68) };
         private static Color Rgb(int v) { return Color.FromArgb(255, (byte)(v >> 16), (byte)(v >> 8), (byte)v); }
 
         private List<Slice> _slices = new List<Slice>();
@@ -233,17 +233,17 @@ namespace XboxVmHost
             int c = 0;
             foreach (Machine m in all)
                 list.Add(new Slice { Name = m.Title, What = "Virtual machine" + (dev ? ", " + AreaName(InDev(DiskPathOf(m.Slot))) : ""), Bytes = bytes[m.Slot], Col = MachineColors[c++ % MachineColors.Length] });
-            list.Add(new Slice { Name = "ISO files", What = "To install systems", Bytes = iso, Col = Rgb(0xF2A93B) });
-            list.Add(new Slice { Name = "App files", What = "Saved code, shared folder", Bytes = rest, Col = Rgb(0xA08BE8) });
+            list.Add(new Slice { Name = "ISO files", What = "To install systems", Bytes = iso, Col = Rgb(0xFF9E64) });
+            list.Add(new Slice { Name = "App files", What = "Saved code, shared folder", Bytes = rest, Col = Rgb(0x449DAB) });
             long t1, t2 = 0, f1 = Math.Max(0, AreaFree(false, out t1)), f2 = dev && !one ? Math.Max(0, AreaFree(true, out t2)) : 0;
             long other = one ? Math.Max(0, t1 - f1 - own[0] - own[1]) : Math.Max(0, t1 - f1 - own[0]) + Math.Max(0, t2 - f2 - own[1]);
-            list.Add(new Slice { Name = "Other", What = "Other apps and the Xbox", Bytes = other, Col = Rgb(0x9A9A9A) });
+            list.Add(new Slice { Name = "Other", What = "Other apps and the Xbox", Bytes = other, Col = Rgb(0x565F89) });
             if (dev && !one)
             {
-                list.Add(new Slice { Name = "Free", What = "On the App storage", Bytes = f1, Col = Rgb(0xCFCBC6) });
-                list.Add(new Slice { Name = "Free", What = "On the Dev storage", Bytes = f2, Col = Rgb(0xEDEBE8) });
+                list.Add(new Slice { Name = "Free", What = "On the App storage", Bytes = f1, Col = Rgb(0x353B57) });
+                list.Add(new Slice { Name = "Free", What = "On the Dev storage", Bytes = f2, Col = Rgb(0x414868) });
             }
-            else list.Add(new Slice { Name = "Free", What = "Room for new machines", Bytes = f1, Col = Rgb(0xEDEBE8) });
+            else list.Add(new Slice { Name = "Free", What = "Room for new machines", Bytes = f1, Col = Rgb(0x414868) });
             total = t1 + t2;
             free = f1 + f2;
             list.RemoveAll(s => s.Bytes < 20L * 1024 * 1024);
@@ -296,7 +296,7 @@ namespace XboxVmHost
                 {
                     Data = geo,
                     Fill = new SolidColorBrush(_slices[i].Col),
-                    Stroke = new SolidColorBrush(on ? Colors.White : Rgb(0x3D3C3B)),
+                    Stroke = new SolidColorBrush(on ? Colors.White : Rgb(0x1A1B26)),
                     StrokeThickness = on ? 2 : 1.2,
                     StrokeLineJoin = PenLineJoin.Round
                 };

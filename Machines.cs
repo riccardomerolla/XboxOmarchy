@@ -340,11 +340,11 @@ namespace XboxVmHost
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), TextTrimming = TextTrimming.CharacterEllipsis });
-            sp.Children.Add(new TextBlock { Text = sub, FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(255, 208, 208, 208)), TextTrimming = TextTrimming.CharacterEllipsis });
+            sp.Children.Add(new TextBlock { Text = sub, FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(255, 169, 177, 214)), TextTrimming = TextTrimming.CharacterEllipsis });
             g.Children.Add(sp);
             if (right.Length > 0)
             {
-                var r = new TextBlock { Text = right, FontSize = 14, Foreground = new SolidColorBrush(Color.FromArgb(255, 191, 232, 213)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+                var r = new TextBlock { Text = right, FontSize = 14, Foreground = new SolidColorBrush(Color.FromArgb(255, 158, 206, 106)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
                 Grid.SetColumn(r, 1);
                 g.Children.Add(r);
             }
@@ -356,8 +356,8 @@ namespace XboxVmHost
                 Padding = new Thickness(14, 4, 14, 5),
                 Margin = new Thickness(0, 0, 0, 5),
                 BorderThickness = new Thickness(3),
-                Background = new SolidColorBrush(on ? Color.FromArgb(255, 47, 74, 62) : Color.FromArgb(255, 61, 59, 58)),
-                BorderBrush = new SolidColorBrush(on ? Color.FromArgb(255, 82, 179, 138) : Color.FromArgb(255, 61, 59, 58))
+                Background = new SolidColorBrush(on ? Color.FromArgb(255, 41, 46, 66) : Color.FromArgb(255, 36, 40, 59)),
+                BorderBrush = new SolidColorBrush(on ? Color.FromArgb(255, 122, 162, 247) : Color.FromArgb(255, 36, 40, 59))
             };
             Windows.UI.Xaml.Automation.AutomationProperties.SetName(b, title + ", " + sub + (right.Length > 0 ? ", " + right : ""));
             return b;
