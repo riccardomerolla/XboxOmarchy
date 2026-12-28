@@ -73,6 +73,8 @@
     <Compile Include="Controller.cs" />
     <Compile Include="Diagnostics.cs" />
     <Compile Include="Machines.cs" />
+    <Compile Include="Omarchy.cs" />
+    <Compile Include="OmarchyImage.cs" />
     <Compile Include="StorageTest.cs" />
     <Compile Include="Storage.cs" />
     <Compile Include="App.xaml.cs">

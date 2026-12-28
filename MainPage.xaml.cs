@@ -238,9 +238,10 @@ namespace XboxVmHost
             NameOldMachines();
             InitVm();
             StartDiagnostics();
+            Application.Current.Suspending += OmarchySuspended;
             this.Loaded += (s, e) =>
             {
-                FocusFirstButton(); StartMarquee();
+                FocusFirstButton(); StartMarquee(); OpenOmarchy();
                 // The window itself reports the pointer wherever it is, even over empty parts of the page.
                 try
                 {
@@ -2331,6 +2332,7 @@ namespace XboxVmHost
             if (_panelPtr != IntPtr.Zero) Log("Direct picture: screen buffer attached to the panel: " + (_panelAttached ? "yes" : "no (code " + _attachResult + ")"));
             if (_panelPtr != IntPtr.Zero) Log("Direct picture: " + _directCount + " pictures went straight to the screen; " + _framesAfterDirect + " normal pictures arrived after that (ignored).");
             Log("Input seen by the app: " + _dbgKeysSent + " key presses, " + _dbgMouse + " raw mouse moves, " + _dbgPtr + " window pointer moves, " + _dbgXaml + " page pointer moves (last type " + _dbgType + ").");
+            if (OmarchyEnded()) return;
             Log("Restarting the app so Linux can be started again...");
             RestartAppSoon();
         }
@@ -2394,6 +2396,7 @@ namespace XboxVmHost
             {
                 _lastPeakSample = DateTime.UtcNow;
                 WatchSpace();
+                WatchOmarchy();
                 try
                 {
                     long m = (long)(Windows.System.MemoryManager.AppMemoryUsage / 1048576);

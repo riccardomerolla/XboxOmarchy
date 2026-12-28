@@ -432,6 +432,7 @@ namespace XboxVmHost
                 if (File.Exists(media)) File.Delete(media);
                 if (m.Slot != 1) { foreach (string f in OwnCfgs) File.Delete(OwnCfgOf(f, m.Slot)); File.Delete(OwnCfgOf("own.cfg", m.Slot)); }
                 foreach (string f in BootFiles) File.Delete(OwnCfgOf(f, m.Slot));
+                ForgetOmarchy(m.Slot);
                 MachineMsg.Text = m.Title + " is deleted. Free now: " + AreaText(dev) + " on the " + AreaName(dev) + ".";
             }
             catch (Exception ex) { MachineMsg.Text = "Could not delete " + m.Title + ": " + ex.Message; }

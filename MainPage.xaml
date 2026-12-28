@@ -398,6 +398,18 @@
                 <TextBlock x:Name="VersionText" Text="" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Right"/>
             </StackPanel>
         </Border>
+        <!-- Omarchy is downloaded or starts (Omarchy.cs). Lies over everything until its desktop is there. -->
+        <Grid x:Name="OmarchyGrid" Visibility="Collapsed" Background="#1A1B26">
+            <StackPanel Width="720" VerticalAlignment="Center">
+                <TextBlock Text="Omarchy" FontSize="64" FontWeight="Bold" Foreground="#9ECE6A" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="OmarchyTitle" FontSize="26" Foreground="White" TextWrapping="Wrap" TextAlignment="Center" Margin="0,24,0,16"/>
+                <ProgressBar x:Name="OmarchyBar" Maximum="1" Height="8" Foreground="#9ECE6A" Background="#33FFFFFF"/>
+                <TextBlock x:Name="OmarchyText" FontSize="20" Foreground="#C0CAF5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0"/>
+                <Button x:Name="OmarchyAgain" Visibility="Collapsed" Content="Try again" Style="{StaticResource CreateButton}" HorizontalAlignment="Center"
+                        Width="220" Height="52" FontSize="20" Margin="0,24,0,0" Click="OmarchyAgain_Click"/>
+            </StackPanel>
+            <TextBlock x:Name="OmarchyHint" FontSize="16" Foreground="#80FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40"/>
+        </Grid>
         <Grid x:Name="EggGrid" Visibility="Collapsed" Background="Black" Tapped="EggGrid_Tapped">
             <MediaPlayerElement x:Name="EggVideo" AutoPlay="True" Stretch="Uniform" AreTransportControlsEnabled="False"/>
         </Grid>
