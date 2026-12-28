@@ -30,7 +30,12 @@ zstd -dq --long=28 --sparse dl/rootfs.ext4.zst -o "$img"
 
 echo "== Adapting it"
 mount -o loop,discard "$img" "$root"
-cp -a --no-preserve=ownership "$here/overlay/." "$root/"
+# tar, not cp: "cp -a" of Ubuntu 26.04 left these files out
+tar -C "$here/overlay" --owner=0 --group=0 --mode=u=rwX,go=rX -cf - etc usr | tar -C "$root" --keep-directory-symlink --no-overwrite-dir -xpf -
+for f in usr/local/lib/omarchy-xbox/report etc/systemd/system/multi-user.target.wants/omarchy-xbox-report.service; do
+    ls -lL "$root/$f"
+done
+test -x "$root/usr/local/lib/omarchy-xbox/report"
 while read -r kind unit; do ln -sfn /dev/null "$root/etc/systemd/$kind/$unit"; done < <(list mask.txt)
 python3 -I "$here/overlay/usr/local/lib/omarchy-xbox/hyprland-patience" "$root/usr/bin/Hyprland"
 # Only packages that are there; -dd because the package with Omarchy's settings names some of them.
