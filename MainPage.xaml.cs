@@ -492,6 +492,9 @@ namespace XboxVmHost
             get { return Path.Combine(ApplicationData.Current.LocalFolder.Path, "qemu-out.txt"); }
         }
 
+        // What Linux writes to its first serial port (console=ttyS0), only for a direct start
+        private static string SerialLogPath { get { return Local("serial.txt"); } }
+
         // QEMU's text output file stays open inside the C runtime after QEMU finishes,
         // so it has to be opened in a mode that allows another writer to still have it open.
         // Only the END of a log is read (the GPU mode can write many megabytes, and a huge text in the log box
@@ -1547,17 +1550,70 @@ namespace XboxVmHost
                 return;
             }
             if (OldQcow2Refused()) return;
-            if (NothingToStart(DiskPath) && !await StartWithoutLoader()) return;
+            string wrong;
+            var notes = new List<string>();
+            List<string> direct = DirectStart(VmSlot, notes, out wrong);
+            if (wrong != null)
+            {
+                ShowLog();
+                ResetLog();
+                Log(MachineTitle() + " was not started: " + wrong);
+                return;
+            }
+            if (direct == null && NothingToStart(DiskPath) && !await StartWithoutLoader()) return;
             if (!await ConfirmDiscardState()) return;
             var extra = new List<string>();
-            AddDisk(extra, DiskPath, 0, true);
-            extra.AddRange(new string[] { "-boot", "order=c" });
+            // QEMU's kernel loader has boot index 0, and QEMU stops if the disk has the same one.
+            AddDisk(extra, DiskPath, 0, direct == null);
+            if (direct == null) extra.AddRange(new string[] { "-boot", "order=c" });
+            else
+            {
+                extra.AddRange(direct);
+                FileInfo iso = OwnIso(ChosenMachine());
+                if (iso != null) { extra.AddRange(new string[] { "-cdrom", iso.FullName }); notes.Add("Direct start: with the ISO file " + iso.Name); }
+            }
             AddMedia(extra);
             AddShared(extra);
             AddNetwork(extra);
             AddPointer(extra);
             AddSound(extra);
-            StartVm("START " + MachineTitle() + " FROM DISK (virtual RAM " + VmRamMb + " MB, app limit " + AppLimitMb() + " MB)", VmRamMb.ToString(), extra.ToArray());
+            StartVm("START " + MachineTitle() + " FROM DISK (virtual RAM " + VmRamMb + " MB, app limit " + AppLimitMb() + " MB)", VmRamMb.ToString(), extra.ToArray(), notes);
+        }
+
+        // Direct start: QEMU starts the kernel in boot.kernel itself, for a disk without a boot loader. boot.cmdline is the
+        // kernel's command line, boot.initrd is optional. Machine 2 has boot-2.kernel and so on.
+        // Returns QEMU's arguments, or null when the machine has no such files. wrong: why it cannot start, or null.
+        private static List<string> DirectStart(int slot, List<string> notes, out string wrong)
+        {
+            wrong = null;
+            string kernel = OwnCfgOf("boot.kernel", slot), initrd = OwnCfgOf("boot.initrd", slot), cmdline = OwnCfgOf("boot.cmdline", slot);
+            try
+            {
+                if (!File.Exists(kernel))
+                {
+                    string other = File.Exists(initrd) ? initrd : File.Exists(cmdline) ? cmdline : null;
+                    if (other != null) wrong = Path.GetFileName(other) + " is in LocalState, but " + Path.GetFileName(kernel) + " is missing. Upload it too, or delete the boot files to start from the disk.";
+                    return null;
+                }
+                if (!File.Exists(cmdline)) { wrong = Path.GetFileName(cmdline) + " (the kernel's command line) is missing in LocalState."; return null; }
+                var args = new List<string>();
+                foreach (string f in new string[] { kernel, initrd })
+                {
+                    if (!File.Exists(f)) continue;
+                    long size = new FileInfo(f).Length;
+                    if (size == 0) { wrong = Path.GetFileName(f) + " is empty. Upload it again."; return null; }
+                    args.AddRange(new string[] { f == kernel ? "-kernel" : "-initrd", f });
+                    notes.Add("Direct start: " + Path.GetFileName(f) + ", " + size + " bytes");
+                }
+                // One line, whatever the editor made of it: a saved state keeps the arguments one per line.
+                string line = File.ReadAllText(cmdline).Replace('\r', ' ').Replace('\n', ' ').Trim();
+                if (line.Length == 0) { wrong = Path.GetFileName(cmdline) + " is empty. It needs the kernel's command line."; return null; }
+                args.AddRange(new string[] { "-append", line });
+                notes.Add("Direct start: " + Path.GetFileName(cmdline) + ", " + new FileInfo(cmdline).Length + " bytes: " + line);
+                if (VmDiskMode == 0 && line.Contains("root=/dev/vda")) notes.Add("WARNING: the command line says root=/dev/vda, but with the disk type IDE the disk is /dev/sda. Choose Virtio in Settings.");
+                return args;
+            }
+            catch (Exception ex) { wrong = "the boot files could not be read: " + ex.Message; return null; }
         }
 
         // The first 440 bytes of a disk are the program that starts the system on it. With nothing there the BIOS hangs with
@@ -1699,11 +1755,12 @@ namespace XboxVmHost
             catch (Exception ex) { Log("Shared folder NOT attached: " + ex.Message); }
         }
 
-        private void StartVm(string title, string memoryMb, string[] extra)
+        private void StartVm(string title, string memoryMb, string[] extra, List<string> notes = null)
         {
             ShowLog();
             ResetLog();
             Log("=== " + title + " ===");
+            if (notes != null) foreach (string n in notes) Log(n);
             if (_qemuUsed)
             {
                 Log("QEMU has already run once in this app session. Close the app and open it again to start the virtual PC again.");
@@ -1724,6 +1781,7 @@ namespace XboxVmHost
             }
             catch { }
             try { File.Delete(QemuOutPath); } catch { }
+            try { File.Delete(SerialLogPath); } catch { }
 
             var list = new List<string>();
             list.AddRange(new string[] {
@@ -1735,7 +1793,7 @@ namespace XboxVmHost
                 "-smp", VmCpus.ToString(),
                 "-m", memoryMb,
                 "-nodefaults",
-                "-monitor", "none", "-serial", "none"
+                "-monitor", "none", "-serial", Array.IndexOf(extra, "-kernel") >= 0 ? "file:" + SerialLogPath : "none"
             });
             // "GPU": virtual graphics card (Virgl) drawn by the Xbox GPU through ANGLE (Direct3D 11). Everything else keeps the plain card.
             if (VmScreen.StartsWith("GPU"))
@@ -1947,7 +2005,7 @@ namespace XboxVmHost
             {
                 Log(await Diagnostics.StartAsync(ApplicationData.Current.LocalFolder.Path, new Dictionary<string, string>
                 {
-                    { "log", LogPath }, { "engine", QemuOutPath }, { "crash", CrashPath }, { "crashlogger", CrashLogPath }
+                    { "log", LogPath }, { "engine", QemuOutPath }, { "crash", CrashPath }, { "crashlogger", CrashLogPath }, { "serial", SerialLogPath }
                 }));
             }
             catch (Exception ex) { Log("Diagnostics page: " + ex.Message); }
@@ -2102,6 +2160,14 @@ namespace XboxVmHost
             string[] a;
             try { a = File.ReadAllLines(StateArgsPath); }
             catch (Exception ex) { ResetLog(); Log("Could not read the saved state: " + ex.Message); return; }
+            // After a direct start QEMU reads the kernel again, and stops without a word on the screen if it is gone.
+            for (int i = 0; i + 1 < a.Length; i++)
+            {
+                if ((a[i] != "-kernel" && a[i] != "-initrd") || DiskExists(a[i + 1])) continue;
+                ResetLog();
+                Log("The saved state needs " + Path.GetFileName(a[i + 1]) + ", which is missing or empty in LocalState. Upload it again, then resume.");
+                return;
+            }
             var list = new List<string>(a);
             list.Add("-incoming");
             list.Add("file:" + StatePath);

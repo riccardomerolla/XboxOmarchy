@@ -10,6 +10,34 @@ What this fork changes so far, for the **Xbox One S**:
 - A read-only diagnostics page at `http://<Xbox address>:9190/` with the app's state and logs. It has no password, so use it on a home
   network only. An empty file named `diagnostics.off` in LocalState turns it off.
 - Its own package name, so it installs next to the original.
+- A machine can start a Linux kernel directly, without a boot loader on its disk (next section).
+
+## Direct kernel start
+
+For a disk image that has no boot loader. Put these files into the app's `LocalState` folder:
+
+| File | What it is |
+| --- | --- |
+| `boot.kernel` | the Linux kernel (`vmlinuz-...`) |
+| `boot.initrd` | the initramfs, if the system has one |
+| `boot.cmdline` | the kernel's command line: a text file with one line |
+
+These names are for machine 1. Machine 2 has `boot-2.kernel`, `boot-2.initrd` and `boot-2.cmdline`, and so on.
+
+**Upload:** create the machine first, because a new machine starts without boot files. Then, in the Device Portal, open **File explorer >
+LocalAppData > XboxOmarchy > LocalState** and upload the files. **Start** now uses the kernel. If the machine has an ISO file that is still
+there, it is in the virtual drive. Delete the files to start from the disk's own boot loader again. Deleting the machine deletes them too.
+
+- With the disk type **Virtio** the disk is `/dev/vda`, with **IDE** it is `/dev/sda`.
+- With `console=ttyS0` in the command line, the kernel's messages are at `http://<Xbox address>:9190/serial`.
+- The app's log shows the files, their sizes and the command line, or says which file is missing or empty.
+
+**Test with Alpine Linux** (the x86_64 "Virtual" ISO):
+1. Upload the ISO file to `LocalState` and create a machine with it. When Alpine has started, stop it, and close and open the app.
+2. Take `boot/vmlinuz-virt` and `boot/initramfs-virt` out of the ISO and upload them as `boot.kernel` and `boot.initrd`.
+3. Upload a `boot.cmdline` with this line. It is the one from the ISO's `boot/syslinux/syslinux.cfg`, with the consoles instead of `quiet`:
+   `modules=loop,squashfs,sd-mod,usb-storage console=tty0 console=ttyS0`
+4. Press **Start**. There is no boot menu, the login prompt appears on the TV, and `/serial` shows the kernel's messages.
 
 The original README follows.
 

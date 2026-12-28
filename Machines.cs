@@ -33,6 +33,10 @@ namespace XboxVmHost
         private const int MachinesMax = 99;
         private static readonly string[] OwnCfgs = { "ram.cfg", "cpu.cfg", "smp.cfg", "diskmode.cfg", "screen.cfg", "gpures.cfg" };
 
+        // Direct start: a machine with a kernel file here starts it itself, without a boot loader (see DirectStart).
+        // Not in OwnCfgs: those of machine 1 are copied to the others and stay when it is deleted.
+        private static readonly string[] BootFiles = { "boot.kernel", "boot.initrd", "boot.cmdline" };
+
         private static string Local(string name) { return Path.Combine(ApplicationData.Current.LocalFolder.Path, name); }
         private static string MachinesCfgPath { get { return Local("machines.cfg"); } }
         private static string DiskName(int slot) { return slot == 1 ? "vmdisk.img" : "VM" + slot + ".img"; }
@@ -427,6 +431,7 @@ namespace XboxVmHost
                 string media = Local(m.Slot == 1 ? "media.img" : "media-" + m.Slot + ".img");
                 if (File.Exists(media)) File.Delete(media);
                 if (m.Slot != 1) { foreach (string f in OwnCfgs) File.Delete(OwnCfgOf(f, m.Slot)); File.Delete(OwnCfgOf("own.cfg", m.Slot)); }
+                foreach (string f in BootFiles) File.Delete(OwnCfgOf(f, m.Slot));
                 MachineMsg.Text = m.Title + " is deleted. Free now: " + AreaText(dev) + " on the " + AreaName(dev) + ".";
             }
             catch (Exception ex) { MachineMsg.Text = "Could not delete " + m.Title + ": " + ex.Message; }
@@ -623,6 +628,7 @@ namespace XboxVmHost
             m.Iso = iso == null ? "" : iso.Name;
             SaveMachines(all);
             foreach (string f in OwnCfgs) try { if (slot != 1) File.Delete(OwnCfgOf(f, slot)); } catch { }
+            foreach (string f in BootFiles) try { File.Delete(OwnCfgOf(f, slot)); } catch { }
             try { if (slot != 1) File.WriteAllText(OwnCfgOf("own.cfg", slot), "1"); } catch { }      // the recommended settings
             ChooseMachine(m);
             DeleteState();
