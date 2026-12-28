@@ -1,131 +1,62 @@
-# XboxOmarchy (experimental)
+# XboxOmarchy
 
-The goal: Omarchy on an Xbox in Developer Mode, as easy to install as Try Omarchy. **Not there yet.** This is a fork of
-[Install Other OS](https://github.com/YoCanIGetUhhhh/XboxInstallOtherOS) by YoCanIGetUhhhh, who made the QEMU port that everything here
-stands on. It is not affiliated with Omarchy, Microsoft or the original project.
+[Omarchy](https://omarchy.org) on an Xbox in Developer Mode: install one app, open it, and you are in Omarchy.
 
-What this fork changes so far, for the **Xbox One S**:
-- The engine is compiled for the Xbox One's processor (AMD Jaguar). The original needs a Series X|S. Choose in **Run workflow > console**.
-- If the console refuses memory that is writable and runnable at once, the code memory is mapped twice instead.
-- A read-only diagnostics page at `http://<Xbox address>:9190/` with the app's state and logs. It has no password, so use it on a home
-  network only. An empty file named `diagnostics.off` in LocalState turns it off.
-- Its own package name, so it installs next to the original.
-- A machine can start a Linux kernel directly, without a boot loader on its disk (see "Direct kernel start").
-- It can open straight into Omarchy (next section). **Not switched on yet:** there is no published image so far.
+![The Omarchy desktop with a terminal](docs/omarchy-desktop.png)
+
+*The image this app starts, photographed in the emulator on a computer. Not yet on an Xbox.*
+
+> **Experimental, and not finished.** There is no release to install yet. Unofficial: not made or supported by the Omarchy team, Microsoft
+> or the author of the original project.
+
+## Where it stands
+
+| | |
+| --- | --- |
+| The app and its engine on an Xbox One S | works, tested with Alpine Linux |
+| Starting a Linux kernel directly, saving and resuming | works on the Xbox One S |
+| The Omarchy image | builds, and its desktop starts on a computer |
+| Omarchy's desktop on an Xbox | **not tested yet**, and its speed is unknown |
+| Opening the app opens Omarchy | written, not tested on an Xbox, switched off until an image is published |
+
+An Xbox has no way to run another system directly in Developer Mode, so the app emulates a whole PC. That is slow, and on an Xbox One S most of all.
+
+## What you need
+
+- An Xbox with **Developer Mode** and the **Device Portal** turned on. The test console is an Xbox One S; on a Series X|S this version is untested.
+- About 7 GB of free Dev storage. In **Dev Home** press **Menu (☰)** and choose **Manage Dev Storage**. Do this first: a new size can erase
+  the apps that are there.
+- A USB keyboard. A mouse helps, and the controller works too.
+
+## Install
+
+Until there is a release, take the app from **Actions > Build Xbox UWP package > the latest green run > Artifacts**.
+
+1. Open the Device Portal on a computer: `https://<Xbox address>:11443`.
+2. Under **My games & apps** press **Add**, choose the `.msix` file, and add the three `.appx` files (x64) as dependencies.
+3. Open the app.
+
+To update, install the new version over the old one. **Do not uninstall the app:** that can delete your systems.
 
 ## Straight into Omarchy
 
-Once an image is published, opening the app is all there is to do. The first time it downloads Omarchy (about 2 GB) to the Dev storage,
-checks it and starts it. If the app is closed or the connection drops, the download goes on where it stopped. After that the app opens
-Omarchy, and closes when Omarchy is switched off. Other machines are not touched.
+This is how it works once an image is published. The first time, the app downloads Omarchy (about 2 GB), checks it and starts it. If the app
+is closed or the connection drops, the download goes on where it stopped. After that the app opens Omarchy, and closes when Omarchy is
+switched off. Other systems in the app are not touched.
 
-- **The menu:** hold **View** on the controller or **Esc** while the app opens. `menukey.cfg` in `LocalState` can name other ones, for
-  example `Y F2`. (View, Menu, X, Y, LeftShoulder, RightShoulder, LeftThumbstick, RightThumbstick; Esc, Tab, Space, F1 to F12.)
-- **Always the menu:** put an empty file `menu.on` into `LocalState`.
+- **Account:** `omarchy`, password `omarchy`. The password is public: change it with `passwd` if others can reach the machine.
+- **The menu:** hold **View** on the controller or **Esc** while the app opens. It is also where [other systems](docs/other-systems.md) are.
+- **Leaving the app stops Linux.** Shut it down first.
 - If Omarchy ends before its desktop was there, the app opens the menu once and says why.
-- The account is `omarchy` with the password `omarchy`. It is public: change it with `passwd` if others can reach the machine.
-- For tests, `omarchy-source.cfg` in `LocalState` names another place to download from: the address of the folder with the pieces, and the
-  SHA-256 of its `omarchy.list`. `guest/pieces.py` makes the pieces.
 
-## Direct kernel start
+These files in the app's `LocalState` folder change it:
 
-For a disk image that has no boot loader. Put these files into the app's `LocalState` folder:
-
-| File | What it is |
+| File | What it does |
 | --- | --- |
-| `boot.kernel` | the Linux kernel (`vmlinuz-...`) |
-| `boot.initrd` | the initramfs, if the system has one |
-| `boot.cmdline` | the kernel's command line: a text file with one line |
-
-These names are for machine 1. Machine 2 has `boot-2.kernel`, `boot-2.initrd` and `boot-2.cmdline`, and so on.
-
-**Upload:** create the machine first, because a new machine starts without boot files. Then, in the Device Portal, open **File explorer >
-LocalAppData > XboxOmarchy > LocalState** and upload the files. **Start** now uses the kernel. If the machine has an ISO file that is still
-there, it is in the virtual drive. Delete the files to start from the disk's own boot loader again. Deleting the machine deletes them too.
-
-- With the disk type **Virtio** the disk is `/dev/vda`, with **IDE** it is `/dev/sda`.
-- With `console=ttyS0` in the command line, the kernel's messages are at `http://<Xbox address>:9190/serial`.
-- The app's log shows the files, their sizes and the command line, or says which file is missing or empty.
-
-**Test with Alpine Linux** (the x86_64 "Virtual" ISO):
-1. Upload the ISO file to `LocalState` and create a machine with it. When Alpine has started, stop it, and close and open the app.
-2. Take `boot/vmlinuz-virt` and `boot/initramfs-virt` out of the ISO and upload them as `boot.kernel` and `boot.initrd`.
-3. Upload a `boot.cmdline` with this line. It is the one from the ISO's `boot/syslinux/syslinux.cfg`, with the consoles instead of `quiet`:
-   `modules=loop,squashfs,sd-mod,usb-storage console=tty0 console=ttyS0`
-4. Press **Start**. There is no boot menu, the login prompt appears on the TV, and `/serial` shows the kernel's messages.
-
-The original README follows.
-
----
-
-# Install Other OS
-
-Run Linux on your **Xbox Series X|S in Developer Mode**. Install several systems side by side, with GPU graphics, sound, video and internet.
-
-![platform](https://img.shields.io/badge/platform-Xbox%20Dev%20Mode%20(UWP)-107C10)
-
-![Your machines](screenshots/your-machines.png)
-
-## What's new in 1.2.116.0
-The biggest update so far.
-
-**Improved**
-- New, much faster engine: a calculation test on the Xbox went from 2.5 to 0.9 seconds
-- Linux and programs start faster from the second time on
-- Smoother desktop, and Firefox draws with the Xbox GPU
-
-**New**
-- Several systems side by side, like Debian and Linux Mint, each with its own disk
-- Disks and ISO files can use the bigger Dev storage
-- Sound
-- H.264, VP9 and AV1 video
-- OpenGL 3.0 graphics. I was able to test Duke Nukem 3D: Megaton Edition on Debian, and it ran perfectly well
-- The controller works as a mouse, with an on-screen keyboard (press Y)
-- Shared folder and SSH access from your PC
-- Storage chart on the main screen
-- Ctrl + Alt + Shift + E takes the ISO out after an installation and starts the new system
-
-## Screenshots
-**Linux Mint 27 XFCE on the Xbox**
-
-![Linux Mint system information](screenshots/mint-system-info.png)
-
-**Steam opened on Linux Mint**
-
-![Steam on Linux Mint](screenshots/mint-steam.png)
-
-**Duke Nukem 3D: Megaton Edition on Debian (Duke boots up well, kickin' ass and chewin' bubble gum at a perfect frame rate)**
-
-![Duke Nukem 3D: Megaton Edition on Debian](screenshots/duke-nukem.png)
-
-## What you need
-- An Xbox Series X|S with **Developer Mode** turned on and the **Device Portal** enabled
-- A PC or phone on the same network, for the Device Portal in a web browser
-- An ISO file of a Linux system. Debian 13 and Linux Mint 27 XFCE were used here
-- A USB keyboard and mouse are best. The controller works too
-
-## 1. Make room on the Xbox
-Dev Mode starts with only about 5 GB of storage. Make it bigger first:
-1. Open **Dev Home**.
-2. Press the **Menu button (☰)** on the controller and choose **Manage Dev Storage**.
-3. Pick the size with **LB / RB**, apply it and restart the Xbox.
-
-Linux Mint takes about 9 GB, plus 3 GB for its ISO file. Do this before you install anything, because changing the size could erase what is already there.
-
-## 2. Install the app
-1. Download the `.msix` file and the three `.appx` files from the **[Releases page](../../releases/latest)**. No GitHub account needed.
-2. On your PC open the Device Portal: `https://<your-xbox-ip>:11443`.
-3. Use **Add** under **My games & apps**, choose the `.msix` file, add the three `.appx` files as dependencies and start.
-
-**Updating:** install the new version over the old one. Your systems stay. **Do not uninstall the app**, that can delete them. An older version cannot be installed over a newer one.
-
-## 3. Install Linux
-1. Put the ISO file on the Xbox: in the Device Portal open **File explorer > LocalAppData > "Install Other OS" > LocalState** and upload it. (The full name next to it starts with Microsoft.MicrosoftEdge.XboxVmHost.) Or copy it from a USB drive in step 3.
-2. Open **Install Other OS**. For internet, turn **Network** on in **Settings**.
-3. Press **Machine**, then **+ New machine**. Choose the disk size and the ISO file. If you see **Move ISO to Dev storage**, press it to save room.
-4. Press **Create and start the installer** and install the system. **Leave the option to install GRUB turned on**, or the system cannot start.
-5. When it asks you to remove the installation medium, press **Ctrl + Alt + Shift + E** twice.
-6. **After the first start, shut Linux down once and press Start again.** The installer uses about 500 MB of extra memory, and the Xbox only gets it back when the virtual PC has been closed completely.
+| `menu.on` (empty) | always opens the menu |
+| `menukey.cfg` | other buttons or keys for the menu, for example `Y F2`. Known: View, Menu, X, Y, LeftShoulder, RightShoulder, LeftThumbstick, RightThumbstick; Esc, Tab, Space, F1 to F12 |
+| `omarchy-source.cfg` | another place to download from: the address of the folder with the pieces, and the SHA-256 of its `omarchy.list` |
+| `diagnostics.off` (empty) | turns the diagnostics page off |
 
 ## Keys while Linux is running
 Hold **Ctrl + Alt + Shift**, then press:
@@ -145,37 +76,43 @@ Hold **Ctrl + Alt + Shift**, then press:
 | Y | On-screen keyboard |
 | D-pad, X, Menu, View | Arrow keys, Backspace, Enter, Esc |
 
-## Tips
-- **The defaults are the recommended settings.** Change one at a time.
-- **Best for** light desktops such as XFCE.
-- **Linux Mint:** run this once for more video and sound formats: `sudo apt update && sudo apt install mint-meta-codecs`
-- **Deleted big files, but the Xbox storage is still full?** Run `sudo fstrim -av`. It gives the empty space back and deletes nothing.
-- **Files from your PC:** turn **Shared folder** on in Settings and upload files to `LocalState\shared` (up to 1950 MB). Linux sees them as a read-only drive called SHARED.
-- **SSH / FileZilla:** turn **PC access** on in Settings, then connect to the Xbox on port **2222**. Linux needs an SSH server for this.
-- The virtual PC stops when you leave the app. Shut Linux down first.
-- Something went wrong? **Export log** on the main screen helps to find the reason.
+## When something goes wrong
 
-This is a hobby project, so new builds are posted now and then. Older versions stay on the **[Releases page](../../releases)**.
+`http://<Xbox address>:9190/` shows the app's state and logs, and `/serial` shows Linux's own messages. The page is read-only and has **no
+password**, so use it on a home network only.
 
-## Contact
-Steam: [YoCanIGetUhhhh](https://steamcommunity.com/profiles/76561198072420605)
+## Build it
 
-**Newest post (1.2.116.0):** on [r/XboxRetailHomebrew](https://www.reddit.com/r/XboxRetailHomebrew/s/tJdZYUJkoM) and [r/XboxHomebrew](https://www.reddit.com/r/XboxHomebrew/s/wUYygJMuRC). Questions and ideas are welcome there.
+- **The app and the engine:** Actions > **Build Xbox UWP package**. They only build on GitHub's Windows machines.
+- **The Omarchy image:** on a Mac with `guest/build-on-mac.sh`, on Linux, or with Actions > **Build Omarchy image**. See [guest/README.md](guest/README.md).
 
-Older progress posts: [Xbox VM running Linux](https://www.reddit.com/r/XboxRetailHomebrew/comments/1x1xrli/xbox_vm_running_linux/) and [Xbox VM update](https://www.reddit.com/r/XboxRetailHomebrew/comments/1x2pidd/xboxvmupdate/) on r/XboxRetailHomebrew.
+| Folder | What is in it |
+| --- | --- |
+| `*.cs`, `*.xaml` | the app. `Omarchy.cs` and `OmarchyImage.cs` are the start and the download |
+| `native/` | changes to QEMU and the graphics and video libraries |
+| `guest/` | the Omarchy image |
+| `docs/` | other systems, and starting a kernel directly |
 
-## Special thanks
-- **el_trash_panda** from the Xbox homebrew scene, for the tip that made the mouse work in the app. **THANK YOU!**
-- **muriloprimata** from the Xbox homebrew scene, for the on-screen keyboard and controller button ideas. **THANK YOU!**
-- **gwashark** from the Xbox homebrew scene, for the ideas for moving the mouse with the controller. **THANK YOU!**
+## Credits
 
-## License and credits
-This project is released under the **GNU General Public License v2** (see `LICENSE`), the same license as QEMU. `LICENSE` also lists the licenses of the other parts the app is built from.
+XboxOmarchy is a fork of **[Install Other OS](https://github.com/YoCanIGetUhhhh/XboxInstallOtherOS)** by **YoCanIGetUhhhh**, who brought QEMU to the
+Xbox. The engine, the menu and most of the code here are that work. For an Xbox Series X|S and Linux in general, look there.
+
+What this fork adds: an engine for the Xbox One's processor, a second way to map code memory, the diagnostics page, the direct kernel start,
+and Omarchy with its image and download.
+
+The original thanks these people from the Xbox homebrew scene:
+- **el_trash_panda**, for the tip that made the mouse work in the app.
+- **muriloprimata**, for the on-screen keyboard and controller button ideas.
+- **gwashark**, for the ideas for moving the mouse with the controller.
+
+[Omarchy](https://omarchy.org) and [Try Omarchy](https://github.com/omacom/try-omarchy-windows), which the image is made from, are the work of the Omarchy team.
+
+## License
+
+**GNU General Public License v2**, the same as the original and QEMU. [LICENSE](LICENSE) also lists the licenses of the other parts.
 - [QEMU](https://www.qemu.org/) (GPL-2.0) and [libslirp](https://gitlab.freedesktop.org/slirp/libslirp) (BSD-3-Clause) provide the emulation and the user-mode network.
 - [virglrenderer](https://gitlab.freedesktop.org/virgl/virglrenderer) and [libepoxy](https://github.com/anholt/libepoxy) (MIT) provide the optional GPU drawing.
 - [ANGLE](https://github.com/google/angle) (BSD-3-Clause) turns OpenGL ES into Direct3D 11 on the Xbox.
 - The decoders of [FFmpeg](https://ffmpeg.org/) (LGPL-2.1 or later) and [dav1d](https://code.videolan.org/videolan/dav1d) (BSD-2-Clause) play videos for Linux.
 - Tux the penguin is the Linux mascot.
-
----
-Much love Mutahar <3 you a g

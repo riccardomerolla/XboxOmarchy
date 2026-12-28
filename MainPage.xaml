@@ -43,7 +43,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,6">
-                <TextBlock Text="Install Other OS" FontSize="30" FontWeight="SemiBold" Foreground="#272727"/>
+                <TextBlock Text="XboxOmarchy" FontSize="30" FontWeight="SemiBold" Foreground="#272727"/>
                 <TextBlock Text="Hold Ctrl + Alt + Shift, then: Q stop safely, K restart a frozen desktop, M mouse for games, B sound test, S screenshot, V save state, E eject ISO"
                            FontSize="13" FontWeight="SemiBold" Foreground="#7A3E00" TextWrapping="Wrap"/>
             </StackPanel>
@@ -104,7 +104,6 @@
                         <Ellipse x:Name="PupilR" Width="22" Height="30" Fill="#3A3A3E" Canvas.Left="284" Canvas.Top="108" RenderTransformOrigin="0.5,0.5">
                             <Ellipse.RenderTransform><CompositeTransform x:Name="PupilRT"/></Ellipse.RenderTransform>
                         </Ellipse>
-                        <Rectangle x:Name="EggFoot" Width="215" Height="200" Canvas.Left="10" Canvas.Top="430" Fill="Transparent" Tapped="EggFoot_Tapped" PointerEntered="EggFoot_Entered" PointerExited="EggFoot_Exited"/>
                     </Canvas>
                 </Grid>
             </Viewbox>
@@ -394,7 +393,7 @@
         <Border x:Name="CreditBox" SizeChanged="CreditBox_SizeChanged" Background="#B3000000" CornerRadius="6" Padding="12,4" Margin="0,0,10,8"
                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False">
             <StackPanel>
-                <TextBlock Text="VM creator - Steam: @YoCanIGetUhhhh" FontSize="14" Foreground="White"/>
+                <TextBlock Text="Based on Install Other OS by YoCanIGetUhhhh" FontSize="14" Foreground="White"/>
                 <TextBlock x:Name="VersionText" Text="" FontSize="12" Foreground="#CCFFFFFF" HorizontalAlignment="Right"/>
             </StackPanel>
         </Border>
@@ -409,9 +408,6 @@
                         Width="220" Height="52" FontSize="20" Margin="0,24,0,0" Click="OmarchyAgain_Click"/>
             </StackPanel>
             <TextBlock x:Name="OmarchyHint" FontSize="16" Foreground="#80FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,40"/>
-        </Grid>
-        <Grid x:Name="EggGrid" Visibility="Collapsed" Background="Black" Tapped="EggGrid_Tapped">
-            <MediaPlayerElement x:Name="EggVideo" AutoPlay="True" Stretch="Uniform" AreTransportControlsEnabled="False"/>
         </Grid>
     </Grid>
 </Page>
