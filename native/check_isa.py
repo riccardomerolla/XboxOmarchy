@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-BMI2 = r"mulx|pdep|pext|bzhi|rorx|sarx|shlx|shrx"
+BMI2 = r"(?:mulx|pdep|pext|bzhi|rorx|sarx|shlx|shrx)[lq]?"      # LLVM's objdump (macOS) adds the size: rorxl
 FMA = r"vfn?m(?:add|sub|addsub|subadd)\d{3}[ps][sd]"
 AVX2 = (r"vpbroadcast[bwdq]|vbroadcasti128|vextracti128|vinserti128|vperm2i128|vpermd|vpermq|vpermps|vpermpd|vpblendd|"
         r"vpsllv[dq]|vpsrlv[dq]|vpsravd|vpmaskmov[dq]|vp?gather[dq][dqps]+")
@@ -21,11 +21,13 @@ FUNCTION = re.compile(r"^[0-9a-f]+ <(.+)>:$")
 
 
 def scan(lines):
+    # nasm's own labels ("..@123.loop", in the video decoders) are places inside a function: count them for that function.
     found, name = {}, "?"
     for line in lines:
         m = FUNCTION.match(line)
         if m:
-            name = m[1]
+            if not m[1].startswith("..@"):
+                name = m[1]
         elif ALWAYS.search(line) or (WIDE.search(line) and not PLAIN_AVX.search(line)):
             hit = found.setdefault(name, [0, line.split("\t")[-1].strip()])
             hit[0] += 1
