@@ -237,6 +237,7 @@ namespace XboxVmHost
             RefreshStatus();
             NameOldMachines();
             InitVm();
+            StartDiagnostics();
             this.Loaded += (s, e) =>
             {
                 FocusFirstButton(); StartMarquee();
@@ -1937,6 +1938,19 @@ namespace XboxVmHost
                 sb.Append(';');
             }
             return sb.ToString();
+        }
+
+        // The logs and the state of the app as a read-only web page for a computer, see Diagnostics.cs
+        private async void StartDiagnostics()
+        {
+            try
+            {
+                Log(await Diagnostics.StartAsync(ApplicationData.Current.LocalFolder.Path, new Dictionary<string, string>
+                {
+                    { "log", LogPath }, { "engine", QemuOutPath }, { "crash", CrashPath }, { "crashlogger", CrashLogPath }
+                }));
+            }
+            catch (Exception ex) { Log("Diagnostics page: " + ex.Message); }
         }
 
         private static string AppVersionText()

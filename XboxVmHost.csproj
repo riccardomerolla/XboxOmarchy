@@ -71,6 +71,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Controller.cs" />
+    <Compile Include="Diagnostics.cs" />
     <Compile Include="Machines.cs" />
     <Compile Include="StorageTest.cs" />
     <Compile Include="Storage.cs" />

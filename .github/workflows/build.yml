@@ -22,7 +22,12 @@ on:
       pgo:
         description: "Also build the extra engines (QEMU 10.0 Turbo, QEMU 10.0 PGO) into the package, smoke-test each on the build machine and compare their speed. Adds about an hour."
         type: boolean
-        default: true
+        default: false
+      console:
+        description: "Which console the engine is compiled for. xbox-one also runs on Series X|S, a little slower; series crashes on Xbox One."
+        type: choice
+        options: [xbox-one, series]
+        default: xbox-one
       make_release:
         description: "Also publish the finished package as a public Release (a download page anyone can use without a GitHub account)."
         type: boolean
@@ -33,6 +38,9 @@ jobs:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.with_qemu }}
     runs-on: windows-latest
     timeout-minutes: 240
+    env:
+      # Xbox One: AMD Jaguar (no AVX2, BMI2 or FMA). Series X|S: AMD Zen 2.
+      TARGET_CPU: ${{ inputs.console == 'series' && 'znver2' || 'btver2' }}
     strategy:
       fail-fast: false
       # name = engine label, ref = QEMU version, flavor = normal or pgo (profile-guided). "normal" uses the qemu_ref input.
@@ -90,7 +98,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: video-libs
-          key: video-libs-${{ hashFiles('native/video/build_decoders.sh') }}
+          key: video-libs-${{ env.TARGET_CPU }}-${{ hashFiles('native/video/build_decoders.sh') }}
 
       - name: Build the video decoders (H.264, VP9, AV1)
         run: |
@@ -186,8 +194,14 @@ jobs:
           old = "buf = VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT,\n                             PAGE_EXECUTE_READWRITE);"
           if old not in s:
               raise SystemExit("could not find the VirtualAlloc call in tcg/region.c")
-          s = s.replace(old, "buf = uwp_jit_alloc(size);")
-          s = s.replace("static int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)\n{\n    void *buf;\n\n    if (splitwx > 0) {\n        error_setg(errp, \"jit split-wx not supported\");", "extern void *uwp_jit_alloc(size_t size);\nstatic int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)\n{\n    void *buf;\n\n    if (splitwx > 0) {\n        error_setg(errp, \"jit split-wx not supported\");", 1)
+          s = s.replace(old, "buf = uwp_jit_alloc(size, &rx);")
+          # When the console only allows two views of the code memory (see native/uwp_jit.c), QEMU has to know how far
+          # the view for running is from the view for writing. Its code generator supports that ("split-wx").
+          end = "    region.start_aligned = buf;\n    region.total_size = size;\n\n    return PROT_READ | PROT_WRITE | PROT_EXEC;\n}\n#else"
+          if s.count(end) != 1:
+              raise SystemExit("could not find the end of the Windows alloc_code_gen_buffer in tcg/region.c")
+          s = s.replace(end, end.replace("    return PROT_READ", "    if (rx) {\n        tcg_splitwx_diff = (uintptr_t)rx - (uintptr_t)buf;\n        return PROT_READ | PROT_WRITE;\n    }\n    return PROT_READ"))
+          s = s.replace("static int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)\n{\n    void *buf;\n\n    if (splitwx > 0) {\n        error_setg(errp, \"jit split-wx not supported\");", "extern void *uwp_jit_alloc(size_t size, void **rx);\nstatic int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)\n{\n    void *buf, *rx = NULL;\n\n    if (splitwx > 0) {\n        error_setg(errp, \"jit split-wx not supported\");", 1)
           open(p, "w").write(s)
           # Disk files: UWP apps may not ask Windows for the sector size, so GetDiskFreeSpace
           # fails and leaves garbage. Start from 512 so a failed call still gives a valid value.
@@ -205,6 +219,7 @@ jobs:
           open(p2, "w").write(t)
           PYEOF
           grep -n "uwp_jit_alloc" qemu-src/tcg/region.c
+          test "$(grep -c "uwp_jit_alloc(size_t size, void \*\*rx)" qemu-src/tcg/region.c)" = "1"
           grep -n "BytesPerSector = 512" qemu-src/block/file-win32.c
 
       - name: Engine extras (shader cache, CPU pinning)
@@ -231,7 +246,7 @@ jobs:
           if grep -q -E "^ +hmp +" configure-help.txt; then HMP_OPT="--enable-hmp"; fi
           echo "configure --help gave $(wc -l < configure-help.txt) lines; hmp line: $(grep -E '^ +hmp +' configure-help.txt || echo none)"
           echo "HMP option: '$HMP_OPT'"
-          XC="-O3 -march=znver2 -mtune=znver2"; XL=""
+          XC="-O3 -march=$TARGET_CPU -mtune=$TARGET_CPU"; XL=""
           # PGO engine, first pass: an instrumented build that records which code runs during the training run.
           if [ "${{ matrix.flavor }}" = "pgo" ]; then XC="$XC -fprofile-generate -fprofile-update=atomic -Wno-coverage-mismatch -Wno-missing-profile"; XL="-fprofile-generate"; fi
           echo "compiler flags: $XC   linker flags: $XL"
@@ -373,6 +388,11 @@ jobs:
           done
           python native/uwp_audit.py qemu-src/build/qemu.dll windowsapp_symbols.txt "$MSYSTEM_PREFIX/bin" 2>&1 | tee uwp-audit.txt
 
+      - name: "Look for instructions that an Xbox One does not have"
+        if: ${{ env.TARGET_CPU == 'btver2' }}
+        continue-on-error: true
+        run: python native/check_isa.py qemu-src/build/qemu.dll | tee isa-check.txt
+
       - name: What graphics code is inside qemu.dll
         id: gfxsyms
         continue-on-error: true
@@ -419,6 +439,7 @@ jobs:
           emit "VIRGL PATCH" virgl-patch.txt 0
           emit "COMPILE CACHE" qemu-src/build/ccache-stats.txt 0
           emit "UWP AUDIT REPORT" uwp-audit.txt 0
+          emit "XBOX ONE INSTRUCTION CHECK" isa-check.txt 0
           emit "GRAPHICS CODE IN QEMU.DLL" gfx-symbols.txt 0
           emit "FORCED LINK STATUS" qemu-src/build/forced-link-status.txt 0
           emit "FORCED LINK ERRORS (tail)" qemu-src/build/dll-link.log 30
@@ -700,7 +721,7 @@ jobs:
       - name: Create a test signing certificate
         shell: powershell
         run: |
-          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Thomas" -KeyUsage DigitalSignature -FriendlyName "XboxVmHost Test" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=XboxOmarchy Test" -KeyUsage DigitalSignature -FriendlyName "XboxVmHost Test" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
           $pw = ConvertTo-SecureString -String "xboxdev" -Force -AsPlainText
           Export-PfxCertificate -Cert $cert -FilePath "$env:RUNNER_TEMP\test.pfx" -Password $pw | Out-Null
           Export-Certificate -Cert $cert -FilePath "$env:GITHUB_WORKSPACE\XboxVmHostTest.cer" | Out-Null
@@ -747,9 +768,9 @@ jobs:
           $all = @(Get-ChildItem out -Recurse -File | Where-Object { $_.Extension -eq '.msix' -or ($_.Extension -eq '.appx' -and $_.FullName -match '[\\/]x64[\\/]') })
           $files = @($all | Sort-Object Name -Unique | ForEach-Object { $_.FullName })
           Write-Host "Release files:"; $files | ForEach-Object { Write-Host $_ }
-          $notes = "Install Other OS $ver. Download the .msix file and the three .appx dependency files (x64) from the list below, then install them with the Xbox Device Portal (Apps manager). See the README for the steps."
+          $notes = "XboxOmarchy $ver, based on Install Other OS by YoCanIGetUhhhh. Download the .msix file and the three .appx dependency files (x64) from the list below, then install them with the Xbox Device Portal (Apps manager). See the README for the steps."
           $tag = "v$ver-run$($env:GITHUB_RUN_NUMBER)"
-          $out = & gh release create $tag @files --repo $env:GITHUB_REPOSITORY --title "Install Other OS $ver" --notes $notes 2>&1 | Out-String
+          $out = & gh release create $tag @files --repo $env:GITHUB_REPOSITORY --title "XboxOmarchy $ver" --notes $notes 2>&1 | Out-String
           Write-Host $out
           if ($LASTEXITCODE -ne 0) {
             $msg = ($out -replace "\r?\n", " | ")

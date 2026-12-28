@@ -16,6 +16,7 @@ CPU=max,-erms,-fsrm,-fsrs,-fzrm,-fsrc,-la57,-pku
 case "$L" in turbo*) CPU=max,-la57,-pku,-3dnow,-3dnowext;; esac
 run() {   # $1 = variant, rest = sound arguments
     local v=$1; shift
+    result=FAIL
     rm -f smoke-serial.txt smoke-out.txt gdb.txt
     echo "=== engine $L, variant $v ($*)" >> "$OUT"
     local t0=$(date +%s)
@@ -43,6 +44,14 @@ run() {   # $1 = variant, rest = sound arguments
 }
 DEBUGGER=()
 run A-xaudio2 -audiodev xaudio2,id=snd0 -device intel-hda -device hda-output,audiodev=snd0
+# Again with the code memory mapped twice, as on a console that refuses memory which is writable and runnable
+if [ "$result" = PASS ] && [ "${L#normal}" != "$L" ]; then
+    UWP_JIT=dual run A-two-views -audiodev xaudio2,id=snd0 -device intel-hda -device hda-output,audiodev=snd0
+    grep -a "^uwp_jit" smoke-out.txt >> "$OUT"
+    grep -qa "two views: write" smoke-out.txt || { echo "::warning::Engine $L did not use two views in the test for them"; }
+    [ "$result" = PASS ] || echo "::warning::Engine $L does not start Linux with two views of the code memory"
+    result=PASS     # the tests below look for problems with the devices, not for this one
+fi
 if [ "$result" = FAIL ]; then
     echo "::warning::Engine $L does not start Linux with the devices of the app"
     run B-no-sound

@@ -1,12 +1,19 @@
 /* Memory for QEMU's code generator (the JIT buffer), done the way UWP/Xbox apps are allowed to.
    QEMU normally calls VirtualAlloc(... PAGE_EXECUTE_READWRITE), which an Xbox app may not do.
    Here we ask for read/write memory first, then switch it to read+write+execute.
+   If the console refuses that, the same memory is mapped twice instead: one view to write the code, one to run it
+   (seen working on an Xbox One S). QEMU calls this "split-wx". UWP_JIT=dual skips the first way, for tests.
    No windows.h on purpose (it would declare the blocked versions). */
 #include <stdio.h>
 #include <stddef.h>
 
 __declspec(dllimport) void *__stdcall VirtualAllocFromApp(void *, size_t, unsigned long, unsigned long);
 __declspec(dllimport) int __stdcall VirtualProtectFromApp(void *, size_t, unsigned long, unsigned long *);
+__declspec(dllimport) void *__stdcall CreateFileMappingFromApp(void *, void *, unsigned long, unsigned long long, const unsigned short *);
+__declspec(dllimport) void *__stdcall MapViewOfFileFromApp(void *, unsigned long, unsigned long long, size_t);
+__declspec(dllimport) int __stdcall UnmapViewOfFile(const void *);
+__declspec(dllimport) int __stdcall CloseHandle(void *);
+__declspec(dllimport) int __stdcall VirtualFree(void *, size_t, unsigned long);
 __declspec(dllimport) unsigned long __stdcall GetLastError(void);
 __declspec(dllimport) void __stdcall SetLastError(unsigned long);
 
@@ -14,10 +21,41 @@ __declspec(dllimport) void __stdcall SetLastError(unsigned long);
 #define PAGE_READWRITE 0x04
 #define PAGE_EXECUTE_READWRITE 0x40
 
-void *uwp_jit_alloc(size_t size)
+int uwp_env(const char *name, char *out, int cap);
+
+/* One piece of memory, two addresses: the result is for writing, *rx for running. */
+static void *jit_two_views(size_t size, void **rx)
 {
+    void *rw = NULL, *x = NULL;
+    unsigned long err;
+    void *map = CreateFileMappingFromApp((void *)-1, NULL, PAGE_EXECUTE_READWRITE | 0x08000000 /* SEC_COMMIT */, size, NULL);
+
+    if (map) rw = MapViewOfFileFromApp(map, 0x0002 /* FILE_MAP_WRITE */, 0, size);
+    if (rw) x = MapViewOfFileFromApp(map, 0x0004 | 0x0020 /* FILE_MAP_READ | FILE_MAP_EXECUTE */, 0, size);
+    err = GetLastError();
+    if (!x) {
+        fprintf(stderr, "uwp_jit: two views of %zu bytes failed (%s), error %lu\n", size, !map ? "memory" : !rw ? "write view" : "run view", err);
+        if (rw) UnmapViewOfFile(rw);
+        if (map) CloseHandle(map);
+        SetLastError(err);
+        return NULL;
+    }
+    CloseHandle(map);       /* the views keep the memory */
+    fprintf(stderr, "uwp_jit: code buffer of %zu bytes is ready (two views: write %p, run %p)\n", size, rw, x);
+    *rx = x;
+    return rw;
+}
+
+/* *rx stays NULL when the result can be both written and run. */
+void *uwp_jit_alloc(size_t size, void **rx)
+{
+    char how[8];
     unsigned long old = 0, err;
-    void *p = VirtualAllocFromApp(NULL, size, MEM_COMMIT_RESERVE, PAGE_READWRITE);
+    void *p;
+
+    *rx = NULL;
+    if (uwp_env("UWP_JIT", how, sizeof how) && how[0] == 'd') return jit_two_views(size, rx);
+    p = VirtualAllocFromApp(NULL, size, MEM_COMMIT_RESERVE, PAGE_READWRITE);
     if (!p) {
         err = GetLastError();
         fprintf(stderr, "uwp_jit: VirtualAllocFromApp(%zu bytes) failed, error %lu\n", size, err);
@@ -26,9 +64,9 @@ void *uwp_jit_alloc(size_t size)
     }
     if (!VirtualProtectFromApp(p, size, PAGE_EXECUTE_READWRITE, &old)) {
         err = GetLastError();
-        fprintf(stderr, "uwp_jit: making the %zu byte code buffer read+write+execute failed, error %lu\n", size, err);
-        SetLastError(err);
-        return NULL;
+        fprintf(stderr, "uwp_jit: making the %zu byte code buffer read+write+execute failed, error %lu; trying two views\n", size, err);
+        VirtualFree(p, 0, 0x8000 /* MEM_RELEASE */);
+        return jit_two_views(size, rx);
     }
     fprintf(stderr, "uwp_jit: code buffer of %zu bytes is ready (read+write+execute)\n", size);
     return p;
@@ -39,10 +77,6 @@ void *uwp_jit_alloc(size_t size)
    "app memory used" before and after. Only calls an Xbox app is allowed to make (CreateFile2,
    CreateFileMappingFromApp, MapViewOfFileFromApp). Three steps from C#: map, touch (in slices), close. */
 __declspec(dllimport) void *__stdcall CreateFile2(const unsigned short *, unsigned long, unsigned long, unsigned long, void *);
-__declspec(dllimport) void *__stdcall CreateFileMappingFromApp(void *, void *, unsigned long, unsigned long long, const unsigned short *);
-__declspec(dllimport) void *__stdcall MapViewOfFileFromApp(void *, unsigned long, unsigned long long, size_t);
-__declspec(dllimport) int __stdcall UnmapViewOfFile(const void *);
-__declspec(dllimport) int __stdcall CloseHandle(void *);
 
 static void *mt_file = (void *)-1;
 static void *mt_map = NULL;

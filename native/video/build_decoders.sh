@@ -8,7 +8,8 @@ set -eo pipefail
 FF=n7.1.1; DV=1.5.3
 R=$PWD; OUT=$R/video-libs
 # WINAPI_FAMILY_APP: only functions of Windows that an app of the Xbox may use
-CF="-O3 -march=znver2 -mtune=znver2 -DWINAPI_FAMILY=WINAPI_FAMILY_APP"
+CPU=${TARGET_CPU:-btver2}
+CF="-O3 -march=$CPU -mtune=$CPU -DWINAPI_FAMILY=WINAPI_FAMILY_APP"
 case "$1" in
 libs)
   if [ -e "$OUT/done-$FF-$DV" ]; then echo "video decoders: from the cache"; ls -l "$OUT/lib"; exit 0; fi

@@ -1,3 +1,20 @@
+# XboxOmarchy (experimental)
+
+The goal: Omarchy on an Xbox in Developer Mode, as easy to install as Try Omarchy. **Not there yet.** This is a fork of
+[Install Other OS](https://github.com/YoCanIGetUhhhh/XboxInstallOtherOS) by YoCanIGetUhhhh, who made the QEMU port that everything here
+stands on. It is not affiliated with Omarchy, Microsoft or the original project.
+
+What this fork changes so far, for the **Xbox One S**:
+- The engine is compiled for the Xbox One's processor (AMD Jaguar). The original needs a Series X|S. Choose in **Run workflow > console**.
+- If the console refuses memory that is writable and runnable at once, the code memory is mapped twice instead.
+- A read-only diagnostics page at `http://<Xbox address>:9190/` with the app's state and logs. It has no password, so use it on a home
+  network only. An empty file named `diagnostics.off` in LocalState turns it off.
+- Its own package name, so it installs next to the original.
+
+The original README follows.
+
+---
+
 # Install Other OS
 
 Run Linux on your **Xbox Series X|S in Developer Mode**. Install several systems side by side, with GPU graphics, sound, video and internet.

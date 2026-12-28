@@ -281,9 +281,13 @@ int uwp_soft_resize(int w, int h)
 
     if (g_sc && s_w == w && s_h == h) return 1;
     if (!s_dev) {
+        D3D_FEATURE_LEVEL got = (D3D_FEATURE_LEVEL)0;
         hr = D3D11CreateDevice(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, D3D11_CREATE_DEVICE_BGRA_SUPPORT, lv, 4, D3D11_SDK_VERSION,
-                               &s_dev, NULL, &s_ctx);
+                               &s_dev, &got, &s_ctx);
         if (FAILED(hr)) { s_dev = NULL; return soft_fail("D3D11CreateDevice", hr); }
+        /* a100 = Direct3D 10.1 (Xbox One), b000 and up = Direct3D 11 (Series X|S) */
+        fprintf(stderr, "graphics: the fast screen uses Direct3D feature level %x\n", got);
+        fflush(stderr);
     }
     if (s_tex) { ID3D11Texture2D_Release(s_tex); s_tex = NULL; }
     if (g_back) { ID3D11Texture2D_Release(g_back); g_back = NULL; }
