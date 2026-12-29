@@ -74,14 +74,15 @@ def start(n):
             time.sleep(10)
             m.type("ps aux ; systemctl status | tail -40\n")
             time.sleep(20)
-            m("screendump", filename=str(pathlib.Path(f"train-omarchy-{n}.ppm").resolve()))
-            time.sleep(3)
+            # Not in the engine of the app. There the programs of the last minutes show that the terminal was open: foot, eza
+            try: m("screendump", filename=str(pathlib.Path(f"train-omarchy-{n}.ppm").resolve())); time.sleep(3)
+            except RuntimeError: print(f"start {n}: no picture", flush=True)
         try: m("quit")
         except (OSError, ValueError): pass
         try: vm.wait(600)
         except subprocess.TimeoutExpired: vm.kill(); vm.wait(); there = False; print("the engine did not end", flush=True)
     print("\n".join(l for l in text().splitlines() if "omarchy-xbox:" in l and "aquamarine" not in l))
-    if out.exists(): print("\n".join(l for l in out.read_text("utf-8", "replace").splitlines() if l.startswith(("translations", "time, minute", "direct", "memory table"))))
+    if out.exists(): print("\n".join(l for l in out.read_text("utf-8", "replace").splitlines() if l.startswith(("translations", "time, minute", "time, the programs", "direct", "memory table"))))
     print(f"start {n}: the engine ended with {vm.returncode}", flush=True)
     return there and vm.returncode == 0
 
