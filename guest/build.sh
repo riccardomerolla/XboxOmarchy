@@ -3,6 +3,9 @@
 # Needs Linux, root, zstd, e2fsprogs, python3 and qemu-system-x86.   sudo guest/build.sh <work folder>
 # Result, in <work folder>/out: vmdisk.img, boot.kernel, boot.initrd, text/boot.cmdline, desktop/boot.cmdline
 set -euo pipefail
+# In a mount namespace of its own: on GitHub's machines system services kept the disk mounted after "umount",
+# and the virtual machine started from a half-written disk.
+[ "${OWN_MOUNTS:-}" = 1 ] || OWN_MOUNTS=1 exec unshare --mount --propagation private "$0" "$@"
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(realpath -m "${1:?Usage: build.sh <work folder>}")
 source "$here/source.env"
@@ -12,6 +15,9 @@ root="$work/root"; img="$work/out/vmdisk.img"
 
 unmount() { mountpoint -q "$root" && umount -R "$root"; return 0; }
 trap unmount EXIT
+released() {   # after "umount": nobody else may have the disk
+    [ -z "$(losetup -j "$img")" ] || { echo "The disk is still in use after umount:"; losetup -j "$img"; exit 1; }
+}
 list() { grep -vE '^\s*(#|$)' "$here/$1"; }
 
 echo "== Downloading $SOURCE_NAME"
@@ -30,7 +36,6 @@ zstd -dq --long=28 --sparse dl/rootfs.ext4.zst -o "$img"
 
 echo "== Adapting it"
 mount -o loop,discard "$img" "$root"
-# tar, not cp: "cp -a" of Ubuntu 26.04 left these files out
 tar -C "$here/overlay" --owner=0 --group=0 --mode=u=rwX,go=rX -cf - etc usr | tar -C "$root" --keep-directory-symlink --no-overwrite-dir -xpf -
 for f in usr/local/lib/omarchy-xbox/report etc/systemd/system/multi-user.target.wants/omarchy-xbox-report.service; do
     ls -lL "$root/$f"
@@ -46,7 +51,7 @@ if ((${#gone[@]})); then
     for d in proc sys dev; do umount -R "$root/$d"; done
 fi
 cmp "$root/boot/vmlinuz-linux" out/boot.kernel    # the modules on the disk belong to this kernel
-umount "$root"
+umount "$root"; released
 
 echo "== First start: Omarchy creates the account and sets itself up (here, because it would take very long on the Xbox)"
 python3 "$here/boot.py" --disk "$img" --kernel out/boot.kernel --initrd out/boot.initrd --cmdline out/text/boot.cmdline \
@@ -66,12 +71,12 @@ sed -i 's/^127\.0\.1\.1.*/127.0.1.1 omarchy-xbox/' "$root/etc/hosts"
 rm -rf "$root"/etc/ssh/ssh_host_* "$root"/var/log/journal/* "$root"/var/lib/systemd/random-seed "$root"/var/lib/NetworkManager/*.lease \
     "$root"/var/lib/NetworkManager/secret_key "$root"/var/cache/pacman/pkg/*
 df -h "$root" | tail -1
-umount "$root"
+umount "$root"; released
 e2fsck -fy "$img" >/dev/null || [ $? -le 2 ]
 resize2fs "$img" "${DISK_MB}M" 2>&1 | tail -1
 truncate -s "${DISK_MB}M" "$img"
 # Unused blocks become holes, so the packed image stays small
-mount -o loop,discard "$img" "$root"; fstrim "$root"; umount "$root"
+mount -o loop,discard "$img" "$root"; fstrim "$root"; umount "$root"; released
 e2fsck -fn "$img" >/dev/null
 (cd out && sha256sum boot.kernel boot.initrd vmdisk.img > SHA256SUMS)
 ls -ls out
