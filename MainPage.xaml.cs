@@ -1786,6 +1786,8 @@ namespace XboxVmHost
                 SetEnvVar("UWP_GPU_VIDEO", VideoOn ? "1" : "0");
                 SetEnvVar("UWP_FLAT", FastMemOn ? null : "0");
                 SetEnvVar("UWP_DIRECT", DirectOn ? null : "0");
+                // An empty simd.off in LocalState: vector instructions through QEMU's own functions, slow (native/tcg/avx1.py)
+                SetEnvVar("UWP_SIMD", File.Exists(Path.Combine(ApplicationData.Current.LocalFolder.Path, "simd.off")) ? "0" : null);
                 SetEnvVar("UWP_FLAT_MARK", FastMemMarkPath);
                 if (ShaderCacheOn) { Directory.CreateDirectory(ShaderCacheDir); SetEnvVar("UWP_SHADER_CACHE", ShaderCacheDir); }
                 else SetEnvVar("UWP_SHADER_CACHE", null);
