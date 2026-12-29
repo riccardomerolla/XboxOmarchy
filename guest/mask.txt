@@ -13,3 +13,5 @@ user omarchy-windows-camera-bridge.service
 user try-omarchy-share-link.service
 user try-omarchy-factory-update-notice.service
 user try-omarchy-welcome.service
+# A hidden browser that waits to be needed: it costs time and memory at every start
+user omarchy-browser-prewarm.service

@@ -66,6 +66,17 @@ mount -o loop,discard "$img" "$root"
 test -d "$root/home/omarchy/.config/hypr"
 # A held key repeats after a second, not after 250 ms: on the Xbox the release of a key can come late, and "ps" became "pppppps"
 echo 'hl.config({ input = { repeat_delay = 1000, repeat_rate = 20 } })' >> "$root/home/omarchy/.config/hypr/input.lua"
+# Not in the bar: the use of AI tools and the search for updates. Right after the start they kept a processor busy for minutes
+# on the Xbox. "omarchy update" still works, and both can be put back in the settings of the bar.
+python3 -I - "$root/home/omarchy/.config/omarchy/shell.json" <<'EOF'
+import json, sys
+c = json.load(open(sys.argv[1])); gone = {"omarchy.agents", "omarchy.system-update"}; n = 0
+for side in c["bar"]["layout"].values():
+    n += sum(w["id"] in gone for w in side); side[:] = [w for w in side if w["id"] not in gone]
+assert n == 2, n
+text = json.dumps(c, indent=2, ensure_ascii=False) + "\n"
+open(sys.argv[1], "w").write(text)
+EOF
 # No screensaver and no lock after five minutes: on a TV they only keep the processor busy ("omarchy toggle idle allow-idle" turns them on)
 awake="$root/home/omarchy/.local/state/omarchy/indicators"
 mkdir -p "$awake"; touch "$awake/stay-awake"; chown -R --reference="$root/home/omarchy" "$awake"

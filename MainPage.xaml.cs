@@ -1497,6 +1497,8 @@ namespace XboxVmHost
                 // One line, whatever the editor made of it: a saved state keeps the arguments one per line.
                 string line = File.ReadAllText(cmdline).Replace('\r', ' ').Replace('\n', ' ').Trim();
                 if (line.Length == 0) { wrong = Path.GetFileName(cmdline) + " is empty. It needs the kernel's command line."; return null; }
+                // Omarchy is told who draws its desktop: with a GPU screen size the Xbox GPU, otherwise Linux on the processor
+                if (VmScreen.StartsWith("GPU")) line = line.Replace("tryomarchy.render=cpu", "tryomarchy.render=gpu");
                 args.AddRange(new string[] { "-append", line });
                 notes.Add("Direct start: " + Path.GetFileName(cmdline) + ", " + new FileInfo(cmdline).Length + " bytes: " + line);
                 if (VmDiskMode == 0 && line.Contains("root=/dev/vda")) notes.Add("WARNING: the command line says root=/dev/vda, but with the disk type IDE the disk is /dev/sda. Choose Virtio in Settings.");

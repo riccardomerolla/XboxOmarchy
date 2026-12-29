@@ -61,6 +61,6 @@ and they go into a release with that name. Then put the release's address and th
 
 ## Not done yet
 
-- **The Xbox GPU** ("GPU" screen sizes) is untested with this image. `tryomarchy.render=cpu` in the command line then has to become `tryomarchy.render=gpu`.
+- **The Xbox GPU** ("GPU" screen sizes) is untested with this image. The app then starts it with `tryomarchy.render=gpu` instead of `cpu`. The state cannot be saved in this mode.
 - **A light desktop** (Sway with the pixman renderer), in case Hyprland is too slow.
 - The kernel is held back in pacman, because the one that starts is in `LocalState` and not on the disk.
