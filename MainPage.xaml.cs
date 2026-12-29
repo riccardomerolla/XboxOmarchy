@@ -635,6 +635,8 @@ namespace XboxVmHost
 
         // Screen size the virtual graphics card asks Linux to use. "Auto" lets Linux choose.
         private static readonly string[] ScreenChoices = { "Auto", "1280x720", "1024x768", "800x600", "GPU", "GPU (new ANGLE)", "GPU direct (new ANGLE)" };
+        // The newer ANGLE is only in packages built with angle_run. Without it those two choices would end the app at the start.
+        private static readonly bool NewAngle = File.Exists(Path.Combine(Windows.ApplicationModel.Package.Current.InstalledLocation.Path, "libEGL_new.dll"));
         private static string ScreenCfgPath { get { return OwnCfg("screen.cfg"); } }
         private static string VmScreen
         {
@@ -646,11 +648,11 @@ namespace XboxVmHost
                     {
                         string v = File.ReadAllText(ScreenCfgPath).Trim();
                         if (v == "GPU test") v = "GPU"; // name used by the test builds
-                        if (Array.IndexOf(ScreenChoices, v) >= 0) return v;
+                        if (Array.IndexOf(ScreenChoices, v) >= 0 && (NewAngle || !v.Contains("new ANGLE"))) return v;
                     }
                 }
                 catch { }
-                return "GPU direct (new ANGLE)";
+                return NewAngle ? "GPU direct (new ANGLE)" : "1280x720";
             }
         }
 
