@@ -11,6 +11,10 @@ on:
         description: "Only when the QEMU box is unticked: the number of an earlier run whose QEMU files should be reused (the number at the end of that run's web address)."
         type: string
         default: ""
+      omarchy_run:
+        description: "Optional, with the PGO box: the run number of a 'Build Omarchy image' run. The Turbo engine then records its profile with this image, too. Adds up to 1.5 hours."
+        type: string
+        default: ""
       angle_run:
         description: "Optional: the run number at the end of a 'Build new ANGLE for Xbox' run's web address; its DLLs are added for the 'GPU (new ANGLE)' screen option."
         type: string
@@ -338,6 +342,40 @@ jobs:
           N=$(find qemu-src/build -name '*.gcda' | wc -l)
           echo "profile files written: $N"
           if [ "$N" -lt 200 ]; then echo "::error::the training run wrote only $N profile files"; exit 1; fi
+
+      - name: "PGO: get the Omarchy image"
+        if: ${{ matrix.name == 'turbo' && github.event_name == 'workflow_dispatch' && inputs.omarchy_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: omarchy-xbox
+          path: omarchy-image
+          run-id: ${{ inputs.omarchy_run }}
+          github-token: ${{ github.token }}
+
+      - name: "PGO: training run with Omarchy (to the desktop, and a terminal)"
+        if: ${{ matrix.name == 'turbo' && github.event_name == 'workflow_dispatch' && inputs.omarchy_run != '' }}
+        timeout-minutes: 120
+        run: |
+          set -e
+          mkdir -p omarchy-train; cd omarchy-train
+          sum() { find ../qemu-src/build -name '*.gcda' -exec cat {} + | sha256sum | cut -c1-16; }
+          BEFORE=$(sum)
+          python ../native/pgo/train_omarchy.py ../omarchy-image max,-la57,-pku,-3dnow,-3dnowext 2700 \
+            ../pgo-tools/pgo_runner.exe "$(cygpath -m "$PWD/../qemu-src/build/qemu.dll")" "{OUT}" qemu-system-x86_64 -L "$(cygpath -m "$PWD/../qemu-src/pc-bios")" \
+            || { tail -n 30 train-out-omarchy-*.txt; echo "::error::The training run with Omarchy failed"; exit 1; }
+          AFTER=$(sum)
+          [ "$BEFORE" != "$AFTER" ] || { echo "::error::The training run with Omarchy did not change the profile"; exit 1; }
+          rm -rf ../omarchy-image omarchy-codestore.bin
+
+      - name: "PGO: keep what the training run with Omarchy showed"
+        if: ${{ !cancelled() && matrix.name == 'turbo' && github.event_name == 'workflow_dispatch' && inputs.omarchy_run != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: omarchy-training
+          path: |
+            omarchy-train/*.txt
+            omarchy-train/*.ppm
+          if-no-files-found: ignore
 
       - name: "PGO: rebuild QEMU using the recorded profile"
         if: ${{ matrix.flavor == 'pgo' }}
