@@ -224,6 +224,7 @@ namespace XboxVmHost
                 }
             }
             catch (Exception ex) { shown = "(could not read the last log: " + ex.Message + ")"; }
+            KeepLogs();
             LogText.Text = string.IsNullOrEmpty(shown) ? "Ready.\n" : shown + "\n";
             ScrollLogToEnd();
             try { Directory.CreateDirectory(SharedDir); } catch { }
@@ -268,6 +269,20 @@ namespace XboxVmHost
         {
             MachinePart.Visibility = Visibility.Collapsed;
             LogPart.Visibility = Visibility.Visible;
+        }
+
+        // Each start writes its logs anew. Those of the last one stay for the diagnostics page: /engine-before and so on.
+        private static string Before(string file) { return Path.Combine(Path.GetDirectoryName(file), Path.GetFileNameWithoutExtension(file) + "-before.txt"); }
+
+        private void KeepLogs()
+        {
+            foreach (string f in new string[] { LogPath, QemuOutPath, CrashPath, SerialLogPath })
+                try
+                {
+                    if (File.Exists(f)) File.Copy(f, Before(f), true);
+                    else File.Delete(Before(f));
+                }
+                catch { }
         }
 
         private void ResetLog()
@@ -1900,7 +1915,8 @@ namespace XboxVmHost
             {
                 Log(await Diagnostics.StartAsync(ApplicationData.Current.LocalFolder.Path, new Dictionary<string, string>
                 {
-                    { "log", LogPath }, { "engine", QemuOutPath }, { "crash", CrashPath }, { "crashlogger", CrashLogPath }, { "serial", SerialLogPath }
+                    { "log", LogPath }, { "engine", QemuOutPath }, { "crash", CrashPath }, { "crashlogger", CrashLogPath }, { "serial", SerialLogPath },
+                    { "log-before", Before(LogPath) }, { "engine-before", Before(QemuOutPath) }, { "crash-before", Before(CrashPath) }, { "serial-before", Before(SerialLogPath) }
                 }));
             }
             catch (Exception ex) { Log("Diagnostics page: " + ex.Message); }
