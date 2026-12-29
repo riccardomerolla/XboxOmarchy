@@ -8,7 +8,8 @@ It is not built from nothing: `build.sh` downloads the finished image of
 - **The first start is already done.** The account `omarchy` (password `omarchy`) exists and Omarchy has set itself up. That
   takes a long time on an emulated processor. The password is public: change it with `passwd` if other people can reach the machine.
 - **Time limits.** systemd waits longer, and Hyprland has 5 minutes to read its settings instead of 1.5 seconds. Without that,
-  key bindings are missing on a slow processor (`overlay/usr/local/lib/omarchy-xbox/hyprland-patience`).
+  key bindings are missing on a slow processor (`overlay/usr/local/lib/omarchy-xbox/hyprland-patience`). The desktop as a whole gets
+  15 minutes to start instead of 30 seconds (`UWSM_WAIT_VARNAMES_TIMEOUT` in `/etc/environment`). Without that, the login screen comes instead.
 - **Less in it.** Chrome, compilers, kernel headers and Chinese, Japanese and Korean fonts are out (`remove.txt`), and so are the services that talk
   to Windows (`mask.txt`). The disk is 6 GB instead of 8.
 - **Progress on the serial port.** Lines with `omarchy-xbox:` say how far it is, at `http://<Xbox address>:9190/serial`.

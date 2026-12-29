@@ -41,6 +41,8 @@ for f in usr/local/lib/omarchy-xbox/report etc/systemd/system/multi-user.target.
     ls -lL "$root/$f"
 done
 test -x "$root/usr/local/lib/omarchy-xbox/report"
+# The desktop has 30 seconds to start (uwsm), then it is ended and the login screen comes. The Xbox needs minutes.
+echo UWSM_WAIT_VARNAMES_TIMEOUT=900 >> "$root/etc/environment"
 while read -r kind unit; do ln -sfn /dev/null "$root/etc/systemd/$kind/$unit"; done < <(list mask.txt)
 python3 -I "$here/overlay/usr/local/lib/omarchy-xbox/hyprland-patience" "$root/usr/bin/Hyprland"
 # Only packages that are there; -dd because the package with Omarchy's settings names some of them.

@@ -40,7 +40,7 @@ hypr() {
   return 1
 }
 hyprlog() { cat /run/user/*/hypr/*/hyprland.log 2>/dev/null; }
-compositor=""
+compositor="" greeter=""
 while (( $(up) < 3600 )); do
   if [[ -z $compositor ]] && hypr version >/dev/null 2>&1; then
     compositor=1
@@ -51,6 +51,12 @@ while (( $(up) < 3600 )); do
   if [[ $layers == *omarchy-bar* && $layers == *omarchy-background* ]]; then
     say "desktop after $(up) s, $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"
     exit 0
+  fi
+  # Omarchy logs in by itself. A login screen means that the desktop has ended again; a login there may still bring it back.
+  if [[ -z $greeter ]] && pgrep -f '^/usr/bin/sddm-greeter' >/dev/null; then
+    greeter=1
+    say "FAILED: the desktop ended after $(up) s, and the login screen came:"
+    journalctl -b --no-pager -o cat | grep -E 'wayland-wm@|[Tt]imed out' | tail -n 8 | cut -c1-200 | while IFS= read -r l; do say "  $l"; done
   fi
   sleep 5
 done
