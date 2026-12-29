@@ -141,7 +141,14 @@ namespace XboxVmHost
                 return Path.Combine(ApplicationData.Current.LocalFolder.Path, "fastmem-" + v.Major + "." + v.Minor + "." + v.Build + "." + v.Revision + ".mark");
             }
         }
-        private static bool FastMemOn { get { try { return !File.Exists(FastMemOffFlagPath); } catch { return true; } } }
+        // On the Xbox One it is off unless it was turned on here: with it Linux did not get past its first messages (One S, 0.2.4.0).
+        private static string FastMemOnFlagPath { get { return Path.Combine(ApplicationData.Current.LocalFolder.Path, "fastmem.on"); } }
+        private static readonly bool XboxOne = IsXboxOne();
+        private static bool IsXboxOne()
+        {
+            try { return new Windows.Security.ExchangeActiveSyncProvisioning.EasClientDeviceInformation().SystemProductName.StartsWith("Xbox One"); } catch { return false; }
+        }
+        private static bool FastMemOn { get { try { return XboxOne ? File.Exists(FastMemOnFlagPath) : !File.Exists(FastMemOffFlagPath); } catch { return !XboxOne; } } }
         private static bool FastMemFailed { get { try { return File.Exists(FastMemMarkPath) && string.CompareOrdinal(File.ReadAllText(FastMemMarkPath), "2") >= 0; } catch { return false; } } }
         // Direct translation: the Turbo engine turns simple code of the guest straight into code of the Xbox (tcg/direct.py).
         private static string DirectOffFlagPath { get { return Path.Combine(ApplicationData.Current.LocalFolder.Path, "direct.off"); } }
@@ -769,7 +776,7 @@ namespace XboxVmHost
             try { File.Delete(DiskModeCfgPath); } catch { }
             try { File.Delete(ScreenCfgPath); } catch { }
             try { File.Delete(GpuResCfgPath); } catch { }
-            try { File.Delete(EngineFlagPath); File.Delete(PinFlagPath); File.Delete(ShaderOffFlagPath); File.Delete(RamCfgPath); File.Delete(HpetOffFlagPath); File.Delete(PadOffFlagPath); File.Delete(CpuTuneOffFlagPath); File.Delete(CodeStoreOffFlagPath); File.Delete(GpuSmoothOffFlagPath); File.Delete(GpuThreadOffFlagPath); File.Delete(Gl3OffFlagPath); File.Delete(VideoOffFlagPath); File.Delete(FastMemOffFlagPath); File.Delete(FastMemMarkPath); File.Delete(DirectOffFlagPath); File.Delete(FastScreenOffFlagPath); } catch { }
+            try { File.Delete(EngineFlagPath); File.Delete(FastMemOnFlagPath); File.Delete(PinFlagPath); File.Delete(ShaderOffFlagPath); File.Delete(RamCfgPath); File.Delete(HpetOffFlagPath); File.Delete(PadOffFlagPath); File.Delete(CpuTuneOffFlagPath); File.Delete(CodeStoreOffFlagPath); File.Delete(GpuSmoothOffFlagPath); File.Delete(GpuThreadOffFlagPath); File.Delete(Gl3OffFlagPath); File.Delete(VideoOffFlagPath); File.Delete(FastMemOffFlagPath); File.Delete(FastMemMarkPath); File.Delete(DirectOffFlagPath); File.Delete(FastScreenOffFlagPath); } catch { }
             try { File.Delete(Path.Combine(ApplicationData.Current.LocalFolder.Path, "engine.pgo")); File.Delete(Path.Combine(ApplicationData.Current.LocalFolder.Path, "pin.on")); } catch { }
             RefreshStatus();
         }
@@ -1185,8 +1192,8 @@ namespace XboxVmHost
             try
             {
                 if (FastMemOn && FastMemFailed) { File.Delete(FastMemMarkPath); SettingsMsg.Text = "Fast memory access is tried again the next time Linux starts."; }
-                else if (FastMemOn) { File.WriteAllText(FastMemOffFlagPath, "off"); SettingsMsg.Text = "Fast memory access turned off: the way of 1.2.99 and older. Used the next time Linux starts."; }
-                else { File.Delete(FastMemOffFlagPath); File.Delete(FastMemMarkPath); SettingsMsg.Text = "Fast memory access on: shorter checks for each memory access (engine QEMU 10.0 Turbo). Used the next time Linux starts."; }
+                else if (FastMemOn) { File.Delete(FastMemOnFlagPath); File.WriteAllText(FastMemOffFlagPath, "off"); SettingsMsg.Text = "Fast memory access turned off: the way of 1.2.99 and older. Used the next time Linux starts."; }
+                else { File.Delete(FastMemOffFlagPath); File.Delete(FastMemMarkPath); if (XboxOne) File.WriteAllText(FastMemOnFlagPath, "on"); SettingsMsg.Text = "Fast memory access on: shorter checks for each memory access (engine QEMU 10.0 Turbo). Used the next time Linux starts."; }
             }
             catch (Exception ex) { SettingsMsg.Text = "Could not change this setting: " + ex.Message; }
             RefreshStatus();
