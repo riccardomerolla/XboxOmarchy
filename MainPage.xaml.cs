@@ -2393,6 +2393,7 @@ namespace XboxVmHost
             // Controller buttons also arrive as "keys": the controller is read directly instead (Controller.cs),
             // so these are kept away from the on-screen controls behind the virtual screen.
             if (vk >= 195 && vk <= 218) { if (_padActive) e.Handled = true; return; }
+            if (vk >= 124 && vk <= 135) { e.Handled = true; if (down && !e.KeyStatus.WasKeyDown) RemotePointer(vk - 124); return; }
             CoreWindow w = Window.Current.CoreWindow;
             // Stop from a real keyboard: Ctrl + Alt + Shift + Q
             if (down && e.VirtualKey == VirtualKey.Q && KeyDownNow(w, VirtualKey.Control) &&
@@ -2692,6 +2693,32 @@ namespace XboxVmHost
             _absX = (int)(fx * 32767); _absY = (int)(fy * 32767);
             if (wheel != 0) _absWheel = wheel;
             _absDirty = true;
+        }
+
+        // The pointer of a remote control. The Xbox takes mouse messages from the Device Portal but does not hand them to the app;
+        // keys arrive. So the position comes as keys that keyboards do not have: F13 to F20 are the digits 0 to 7, four for x
+        // and four for y (0 to 4095 across the screen) and one for the buttons (1 left, 2 right, 4 middle). F21 ends it, F22
+        // and F23 end it with one step of the wheel up or down. Anything incomplete is dropped.
+        private readonly int[] _remoteDigits = new int[9];
+        private int _remoteCount;
+        private void RemotePointer(int key)
+        {
+            if (key < 8)
+            {
+                Array.Copy(_remoteDigits, 1, _remoteDigits, 0, 8);      // the last nine count
+                _remoteDigits[8] = key;
+                _remoteCount++;
+                return;
+            }
+            bool whole = _remoteCount >= 9;
+            _remoteCount = 0;
+            if (!whole || !_tablet || key > 10) return;
+            int x = 0, y = 0;
+            for (int i = 0; i < 4; i++) { x = x * 8 + _remoteDigits[i]; y = y * 8 + _remoteDigits[i + 4]; }
+            _mouseButtons = _remoteDigits[8];
+            SendAbs(new Windows.Foundation.Point(x / 4095.0 * VmGrid.ActualWidth, y / 4095.0 * VmGrid.ActualHeight), key == 9 ? 1 : key == 10 ? -1 : 0);
+            SetDrawPointer(true);      // the arrow of the Xbox is somewhere else
+            FlushAbs();
         }
 
         // The newest pointer position goes to the virtual PC at most once per timer tick, not once per Xbox event:
