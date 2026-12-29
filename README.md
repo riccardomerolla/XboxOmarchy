@@ -58,6 +58,15 @@ These files in the app's `LocalState` folder change it:
 | `omarchy-source.cfg` | another place to download from: the address of the folder with the pieces, and the SHA-256 of its `omarchy.list` |
 | `diagnostics.off` (empty) | turns the diagnostics page off |
 
+The settings of a machine are files there too, one value in each. The number is the one in `omarchy.cfg` (often 1 or 2); machine 1 has
+files without a number, for example `screen.cfg`. They count from the next start.
+
+| File | Values |
+| --- | --- |
+| `screen-2.cfg` | `1280x720` (Omarchy's), `1024x768`, `800x600`, `Auto`, `GPU`, `GPU (new ANGLE)`, `GPU direct (new ANGLE)`. The GPU ones are untested with Omarchy |
+| `smp-2.cfg` | number of processors, `1` to `6` (Omarchy's: `3`) |
+| `ram-2.cfg` | memory in MB (Omarchy's: `2816`) |
+
 ## Keys while Linux is running
 Hold **Ctrl + Alt + Shift**, then press:
 
