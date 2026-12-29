@@ -64,6 +64,8 @@ echo "== Removing what must be different on every console, and shrinking the dis
 e2fsck -fy "$img" >/dev/null || [ $? -le 2 ]
 mount -o loop,discard "$img" "$root"
 test -d "$root/home/omarchy/.config/hypr"
+# A held key repeats after a second, not after 250 ms: on the Xbox the release of a key can come late, and "ps" became "pppppps"
+echo 'hl.config({ input = { repeat_delay = 1000, repeat_rate = 20 } })' >> "$root/home/omarchy/.config/hypr/input.lua"
 # No screensaver and no lock after five minutes: on a TV they only keep the processor busy ("omarchy toggle idle allow-idle" turns them on)
 awake="$root/home/omarchy/.local/state/omarchy/indicators"
 mkdir -p "$awake"; touch "$awake/stay-awake"; chown -R --reference="$root/home/omarchy" "$awake"
